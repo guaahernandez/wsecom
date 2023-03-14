@@ -1,0 +1,25 @@
+SELECT `i`.`inv_codigo`, `i`.`inv_categ`, `i`.`inv_subca`, `i`.`inv_itnbr`, `i`.`inv_descripcion`, `c`.`descr` as 'etiqueta', '' `codsub`, `i`.`inv_barra`, round(`i`.`inv_preciodetalle`*(i.`inv_iva`/100+1),0)inv_preciodetalle, CEIL(`i`.`inv_preciomayor`*(i.`inv_iva`/100+1))inv_preciomayor, `i`.`inv_descuento`, (`i`.`stock`) as 'Stock', `i`.`inv_iva`, `m`.`desde`, `m`.`hasta`, `m`.`marca`, `m`.`model`, CONCAT_WS('-',`e`.`categf`,`e`.`subcaf`,`e`.`itnbrf`) AS `equivalencias`, `e`.`categ` categf, `e`.`subca` subcaf, `e`.`itnbr` itnbrf, `a`.`fc` as 'fm', `i`.`inv_obsoleto` as 'obsoleto', f.descr as 'copro_f'
+/*, `fun_atributos_ul`(`i`.`inv_categ`,`i`.`inv_subca`,`i`.`inv_itnbr`)  AS `atributos`
+, fun_imagenes2(`i`.`inv_codigo`) AS imagenes
+, IFNULL(`fun_atributos4`(c.`descr`
+    ,(SELECT GROUP_CONCAT(valor) FROM atributos a WHERE a.categ=i.`inv_categ` AND a.subca=i.`inv_subca` AND a.itnbr=i.`inv_itnbr` AND codig = 'POSICION')
+    ,(SELECT GROUP_CONCAT(valor) FROM atributos a WHERE a.categ=i.`inv_categ` AND a.subca=i.`inv_subca` AND a.itnbr=i.`inv_itnbr` AND codig = 'UBICACION')
+    ,(SELECT GROUP_CONCAT(valor) FROM atributos a WHERE a.categ=i.`inv_categ` AND a.subca=i.`inv_subca` AND a.itnbr=i.`inv_itnbr` AND codig = 'LADO')
+    ),f.descr) etiqueta2*/
+    , n.`XCAT`, n.`XSCA`
+    /*,CEIL((`i`.`inv_preciodetalle`*((100-`promos`.CalcDescuento('', IF(i.`inv_descuento`=5,4,i.`inv_descuento`), promos.`FunSTKMES`(1, i.`inv_codigo`, i.`stock`),((i.`inv_preciodetalle`-i.`costo`)/i.`costo`+100),'','',i.`inv_codigo`, i.`generic`))/100))*(i.`inv_iva`/100+1))inv_preciooferta*/
+FROM `inventario` `i`
+    JOIN `act_inv` `a` ON `a`.`inv_codigo` = `i`.`inv_codigo`
+    JOIN `act_img` `u` ON `u`.`inv_codigo` = `i`.`inv_codigo`
+    LEFT JOIN `mma_def` `m` ON `m`.`SUBCA` = `i`.`inv_subca`
+    LEFT JOIN `copro` `c` ON `c`.`copro` = `i`.`inv_copro`
+    LEFT JOIN `copro_faltantes` `f` ON `f`.`copro` = `i`.`inv_copro`
+    /*LEFT JOIN `subcategorias_2` s ON s.`copro`=i.`inv_copro` AND NOT s.`categ` IN('E4','02')*/
+    LEFT JOIN `ncopros` n ON n.`COPRO`=i.`inv_copro`
+    LEFT JOIN `equivalencias` `e` ON `e`.`categf` = `i`.`inv_categ` AND `e`.`subcaf` = `i`.`inv_subca` AND `e`.`itnbrf` = `i`.`inv_itnbr`
+WHERE i.compa=1 and a.`fc` > '2022-11-07 16:25:09' AND NOT `inv_categ` IN ('E4') AND n.`NCAT`!='02' 
+/*and i.inv_codigo like '01-AE100-%'*/
+/*AND i.`generic`='500'*/
+   GROUP BY `i`.`inv_codigo`
+   /*HAVING NOT etiqueta2 IS NULL*/
+   ORDER BY i.`inv_codigo`
