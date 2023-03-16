@@ -5,6 +5,7 @@
     //datos a enviar
     //echo $codigos;
     $data = "?codigo=".$codigo."&test=".$dirpruebas;
+    $data = "?codigo=".$codigo."&test=0";
     
     //url contra la que atacamos
     //$ch = curl_init("http://10.0.5.40/ws/ws_verificar_inv2.prg".$data);

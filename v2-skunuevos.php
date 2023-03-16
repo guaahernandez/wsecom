@@ -30,7 +30,7 @@ WHERE i.compa=1 and a.`fc` > '".$fecha."' AND `inv_categ` IN ('01','02','03','04
 
 //echo $sqlbase;
 
-$sqltot="SELECT `i`.`inv_codigo`, `i`.`inv_categ`, `i`.`inv_subca`, `i`.`inv_itnbr`, `ucfirst2`(`i`.`inv_descripcion`)inv_descripcion, `ucfirst2`(`c`.`descr`) as 'etiqueta', '' `codsub`, `i`.`inv_barra`, round(`i`.`inv_preciodetalle`*(i.`inv_iva`/100+1),0)inv_preciodetalle, CEIL(`i`.`inv_preciomayor`*(i.`inv_iva`/100+1))inv_preciomayor, `i`.`inv_descuento`, (`i`.`stock`) as 'Stock', `i`.`inv_iva`, `m`.`desde` 
+$sqltot="SELECT `i`.`inv_codigo`, `i`.`inv_categ`, `i`.`inv_subca`, `i`.`inv_itnbr`, `ucfirst2`(`i`.`inv_descripcion`)inv_descripcion, `id`.`descrip` as 'etiqueta', '' `codsub`, `i`.`inv_barra`, round(`i`.`inv_preciodetalle`*(i.`inv_iva`/100+1),0)inv_preciodetalle, CEIL(`i`.`inv_preciomayor`*(i.`inv_iva`/100+1))inv_preciomayor, `i`.`inv_descuento`, (`i`.`stock`) as 'Stock', `i`.`inv_iva`, `m`.`desde` 
 ,CASE 
     WHEN m.HASTA IS NULL THEN YEAR(NOW()) 
     WHEN m.HASTA = 'UP' THEN YEAR(NOW()) 
@@ -49,6 +49,7 @@ FROM `inventario` `i`
     LEFT JOIN `copro_faltantes` `f` ON `f`.`copro` = `i`.`inv_copro`
     LEFT JOIN `ncopros` n ON n.`COPRO`=i.`inv_copro`
     LEFT JOIN `equivalencias` `e` ON `e`.`categf` = `i`.`inv_categ` AND `e`.`subcaf` = `i`.`inv_subca` AND `e`.`itnbrf` = `i`.`inv_itnbr`
+    LEFT JOIN inventario_descrip id on id.compa=i.compa and id.codigo=i.inv_codigo
 WHERE i.compa=1 and a.`fc` > '".$fecha."' AND `inv_categ` IN ('01','02','03','04','05','08','09') 
 /*AND `inv_categ` IN ('02')/**/
 /*AND n.`NCAT`!='02'/**/
@@ -75,12 +76,7 @@ $s = "SELECT *
 , fun_imagenes2(`inv_codigo`) AS imagenes 
 /*, fun_series(`inv_subca`)serie*/
 , fun_equival3(`inv_categ`,`inv_subca`,`inv_itnbr`)equival
-/*, IFNULL(`fun_atributos4`(`etiqueta`
-    ,(SELECT GROUP_CONCAT(valor) FROM atributos a WHERE a.categ=`inv_categ` AND a.subca=`inv_subca` AND a.itnbr=`inv_itnbr` AND codig = 'POSICION')
-    ,(SELECT GROUP_CONCAT(valor) FROM atributos a WHERE a.categ=`inv_categ` AND a.subca=`inv_subca` AND a.itnbr=`inv_itnbr` AND codig = 'UBICACION')
-    ,(SELECT GROUP_CONCAT(valor) FROM atributos a WHERE a.categ=`inv_categ` AND a.subca=`inv_subca` AND a.itnbr=`inv_itnbr` AND codig = 'LADO')
-    ),copro_f) etiqueta2*/
-, if(etiqueta='',inv_descripcion, IFNULL(`fun_atributos5`(`etiqueta`, `inv_categ`, `inv_subca`, `inv_itnbr`),copro_f)) etiqueta2
+, if(etiqueta='',inv_descripcion, etiqueta) etiqueta2
 FROM (".$sqltot.") as S order by inv_codigo limit ".$ini.", ".$fin.";";
 
 $sql = $dbcon->prepare($s);
