@@ -59,4 +59,21 @@ function clstr($val_){
     return $val_;
 }
 
+function getdatos($con, $s){
+    $sql = $con->prepare($s);
+   try{
+        $sql->execute();
+    } catch(Exception $e) {
+        header('HTTP/1.1 500 Internal Server Error');
+        echo json_encode(array('Caught exception: ',  $e->getMessage(), "\n"=>'500'));
+        unset($sql);
+        exit();
+    }
+	
+    if ($sql->rowCount() > 0){
+        $regis = $sql->fetchALL(PDO::FETCH_ASSOC);
+    }
+    return $regis;
+}
+
 ?>

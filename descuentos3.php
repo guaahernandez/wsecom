@@ -38,13 +38,15 @@ foreach ($codigo as $cod){
     $sep = ",";
 }
 $sep="";
+//print_r($bd);
+
 
 //2 - Busca la definición de combos copro al que pertenece el codigo
 $s = "SELECT i.`inv_codigo`, i.`inv_copro`, c.`id`, c.`cansku`, c.`cantot`, c.`descu`, (i.`inv_descuento`-1)*5 descu2
 ,round(i.inv_preciodetalle*(i.inv_iva/100+1),0) precio
 FROM tienda.`inventario` i 
 LEFT JOIN `promos`.`prmcomboco` c ON c.`copro`=i.`inv_copro` AND NOW() BETWEEN c.`fechain` AND c.`fechafi`
-WHERE i.`compa`=$pcia AND i.`inv_codigo` IN ($sku) HAVING NOT id IS NULL;";
+WHERE i.`compa`=$pcia AND i.`inv_codigo` IN ($sku);";
 //echo $s;
 $sql = $dbcon->prepare($s);
 $sql->execute();
@@ -66,16 +68,22 @@ foreach ($rows as $row) {//recorre los registros de la definicion
     }
     $contr++;//incrementa el contador de registros
 
+    //echo $bd[$row["inv_codigo"]]["pbrut"];
     if($bd[$row["inv_codigo"]]["pbrut"]==0){//si el precio obtenido es 0 asigna el de BD
         $bd[$row["inv_codigo"]]["pbrut"] = $row["precio"];
     }
-    
-    if($bd[$row["inv_codigo"]]["canti"]>=$row["cansku"]){//si la cantidad de sku cumple            
-        $conta++;//incrementa el contador de aplicados
-        $canfac += $bd[$row["inv_codigo"]]["canti"];
-        $aplica .= $sep.$row["inv_codigo"].":".$row["descu2"]; //registra temporal el elemeto del combo             
-        $sep="|"; //variable separador            
-    }    
+    //echo "pbrut: ".$bd[$row["inv_codigo"]]["pbrut"];
+    //echo "id: ".$row["id"];
+    if($row["id"]!=''){
+        if($bd[$row["inv_codigo"]]["canti"]>=$row["cansku"]){//si la cantidad de sku cumple            
+            $conta++;//incrementa el contador de aplicados
+            $canfac += $bd[$row["inv_codigo"]]["canti"];
+            $aplica .= $sep.$row["inv_codigo"].":".$row["descu2"]; //registra temporal el elemeto del combo             
+            $sep="|"; //variable separador            
+        }    
+    }else{
+        $bd[$row["inv_codigo"]]["pneto"] = $bd[$row["inv_codigo"]]["pbrut"];
+    }
 }
 
 if($contr>0){ //si recorrio registros
@@ -95,6 +103,7 @@ if($aplicagen!=''){
 $aplicagen="";
 /** */
 /////////////////////////////////////////////
+
 
 //3 - Busca si los productos que recibe estan en algun combo, si estan recorre la consulta 
 //revisando si cumplen con los parametros para que aplique el descuento.
@@ -116,7 +125,7 @@ foreach ($codigo as $cod) {//recorre los codigos
     INNER JOIN promos.`prmscombodet` d ON d.`compa`=e.`compa` AND d.`nucom`=e.`nucom` AND d.`codig`='$c[0]'
     WHERE e.`compa`=$pcia 
     -- AND '2022-06-01' 
-    AND NOW()
+    AND date(NOW())
     BETWEEN e.`feini` AND e.`fefin` 
     LIMIT 1) order by d.nucom;";
     //echo $s;
@@ -170,13 +179,14 @@ $aplicagen="";
 /** */
 /////////////////////////////////////////////
 
+
 //4 - Recorre los codigos para buscar descuentos en lista.
 foreach ($codigo as $cod) {//recorre los codigos para buscar descuentos en lista.
     $c = explode(":", $cod);
     $cant = ($c[1]>1) ? $c[1] : 0;//si la cantidad es = 1 la pasa a 0, 0 es lo que tiene la lista cuando no aplica cantidad
     
     $s = "select l.descu from promos.prmlista l 
-    where l.compa=$pcia and now() between l.fechaini and l.fechafin and l.codigo='".$c[0]."' and l.canti>=".$cant." limit 1"; 
+    where l.compa=$pcia and now() between l.fechaini and l.fechafin and l.codigo='".$c[0]."' and (l.canti>=".$cant." OR l.canti=0) limit 1"; 
 
 //echo $s;
 
@@ -200,6 +210,7 @@ foreach ($codigo as $cod) {//recorre los codigos para buscar descuentos en lista
 foreach ($codigo as $cod) {//recorre los codigos.
     $c = explode(":", $cod);    
     $s = "SELECT promos.`CalcDescuentoB`('', '".$c[0]."')DC;"; 
+    //echo $s;
     $sql = $dbcon->prepare($s);
     $sql->execute();
     if($sql->rowCount() >0){
@@ -225,7 +236,9 @@ foreach($bd as $dat => $det){
         //$tmp.=':'.$det["canti"];
         //$tmp.=':'.$det["pbrut"];
         $tmp.=':'.$det["descu"];
-        $tmp.=':'.$det["pneto"];
+        //$tmp.=':'.$det["pneto"];//precio neto
+        $tmp.=':'.$det["pbrut"]*($det["descu"]/100)*$det["canti"];//precio neto
+
         //$tmp.= ($monto==1) ? ':'.$det["pneto"] : ':'.$det["descu"];	
         $sep = "|";
     //}

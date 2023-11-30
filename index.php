@@ -3,7 +3,7 @@ include("tools.php");
 include("parametros.php");
 header('Content-type: application/json');
 set_time_limit(60);
-//echo $_POST['mkey'];
+//echo $_POST['key'];
 $key = isset($_POST['key']) ? $_POST['key'] : ''; //'' es por defecto
 
 $keys = array();
@@ -23,6 +23,7 @@ if(in_array($key, $keys)){
     /* utilizar la variable que nos viene o establecerla nosotros */
 
     $pagin = isset($_POST['metodo']) ? ($_POST['metodo']) : '';
+    $saltar = isset($_POST['saltar']) ? $_POST['saltar'] : 0;
     $placa = isset($_POST['placa']) ? ($_POST['placa']) : '';
     $clase = isset($_POST['clase']) ? ($_POST['clase']) : '';
     $subca = isset($_POST['subca']) ? ($_POST['subca']) : '';
@@ -37,6 +38,7 @@ if(in_array($key, $keys)){
     $control = isset($_POST['control']) ? ($_POST['control']) : '';
     $tam_pag = isset($_POST['tam_pag']) ? ($_POST['tam_pag']) : 50;
     $pagina = isset($_POST['pagina']) ? ($_POST['pagina']) : 1;
+    $tampag = isset($_POST['tampag']) ? ($_POST['tampag']) : 50;
     $dpi = isset($_POST['dpi']) ? ($_POST['dpi']) : '';
     $datospago = isset($_POST['datospago']) ? ($_POST['datospago']) : '';
     $boleta = isset($_POST['boleta']) ? ($_POST['boleta']) : '';
@@ -45,6 +47,8 @@ if(in_array($key, $keys)){
     $cia = isset($_POST['cia']) ? ($_POST['cia']) : 1;
     $noimp = (isset($_POST['noimpr'])) ? $_POST['noimpr'] : "0";
     $pid = 0;
+    $modelo = (isset($_POST['modelo'])) ? $_POST['modelo'] : "";
+    $marca = (isset($_POST['marca'])) ? $_POST['marca'] : "";
     
     $respuesta = "";
     
@@ -104,6 +108,18 @@ if(in_array($key, $keys)){
     }
     /**/
     switch ($pagin){
+        case "botyears": 
+            include('bot/years.php');
+            break;
+        case "botmarcas": 
+            include('bot/marcas.php');
+            break;
+        case "botmodelos": 
+            include('bot/modelos.php');
+            break;
+        case "cias_filas": 
+            include('cias_filas.php');
+            break;
         case "skunuevos": 
             include('v2-skunuevos.php');
             break;
@@ -121,6 +137,9 @@ if(in_array($key, $keys)){
             break;
         case "inventario": 
             include('inventario5.php');
+            break;
+        case "inventarioN5": 
+            include('inventarioN5.php');
             break;
         case "inventario_img": 
             include('inventario5.php');
@@ -196,6 +215,9 @@ if(in_array($key, $keys)){
             break;  
         case "mma": 
             include('mma2.php');
+            break;
+        case "mma_n5": 
+            include('mma_n5.php');
             break;
         case "confirmar": 
             include('confirmar.php');

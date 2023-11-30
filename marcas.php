@@ -1,10 +1,12 @@
 <?php
-include('conn.php');
+//include('conn.php');
 $dbcon = connect($db);
+
+$urll=ObtDato($dbcon, "select dato from parametros where nombre='urllogos'");
+$urlb=ObtDato($dbcon,"select dato from parametros where nombre='urlbanner'");
+
 /* sacamos las facturas de la bd */
-$sql = $dbcon->prepare("SELECT DISTINCT(marca) as dato FROM marcamodeloano 
-        where ISNUMERIC(desde)=1
-        and desde <=  ".$year." and  ".$year." <=CASE WHEN ISNUMERIC(hasta)=1 THEN hasta else YEAR(now()) END");
+$sql = $dbcon->prepare("SELECT codigo, marca, if(urllogo!='',concat('".$urll."',urllogo),'')urllogo, if(urlbanner!='',concat('".$urlb."',urlbanner),'')urlbanner FROM marcas");
 
 
    try{

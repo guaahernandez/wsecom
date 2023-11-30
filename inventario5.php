@@ -1,15 +1,10 @@
 <?php
 $dbcon = connect($db);
-
-Ejecutar($dbcon, "SET SESSION group_concat_max_len = 10000;");
-
 /*INVENTARIO CON SUBCATEGORIAS */
 //include('conn.php');
-if($key<>'test2021'){
-    $s = "insert into inventariows_log(pagin, canti, fecha) values ($pagina, $tam_pag, '$fecha')";
-    $sql = $dbcon->prepare($s);
-    $sql->execute();
-}
+$s = "insert into inventariows_log(pagin, canti, fecha) values ($pagina, $tam_pag, '$fecha')";
+$sql = $dbcon->prepare($s);
+$sql->execute();
 
 /**07-Nov-2022%207%3A18%3A04%20AM */
 $fecha = str_replace('%3A', ':', $fecha);
@@ -21,44 +16,43 @@ $sqlbase="SELECT `i`.`inv_codigo`
 FROM `inventario` `i`
     JOIN `act_inv` `a` ON `a`.`inv_codigo` = `i`.`inv_codigo`
     JOIN `act_img` `u` ON `u`.`inv_codigo` = `i`.`inv_codigo`
+    /*LEFT JOIN `mma_def` `m` ON `m`.`SUBCA` = `i`.`inv_subca`
+    LEFT JOIN `copro` `c` ON `c`.`copro` = `i`.`inv_copro`
+    LEFT JOIN `subcategorias_2` s ON s.`copro`=i.`inv_copro` AND NOT s.`categ` IN('E4','02')*/
     LEFT JOIN `ncopros` n ON n.`COPRO`=i.`inv_copro`
-WHERE i.compa=1 and a.`fc` > '".$fecha."' AND `inv_categ` IN ('01','02','03','04','05','08','09')
- /*and i.inv_codigo like '01-hd65%'*/
+    /*LEFT JOIN `equivalencias` `e` ON `e`.`categf` = `i`.`inv_categ` AND `e`.`subcaf` = `i`.`inv_subca` AND `e`.`itnbrf` = `i`.`inv_itnbr`*/
+WHERE i.compa=1 and a.`fc` > '".$fecha."' AND NOT `inv_categ` IN ('E4') AND n.`NCAT`!='02' /*and i.inv_codigo like '01-hd65%'*/
    GROUP BY `i`.`inv_codigo`
    ORDER BY i.`inv_codigo`";
 
-//echo $sqlbase;
-
-$sqltot="SELECT `i`.`inv_codigo`, `i`.`inv_categ`, `i`.`inv_subca`, `i`.`inv_itnbr`, `ucfirst2`(`i`.`inv_descripcion`)inv_descripcion, `id`.`descrip` as 'etiqueta', '' `codsub`, `i`.`inv_barra`, round(`i`.`inv_preciodetalle`*(i.`inv_iva`/100+1),0)inv_preciodetalle, CEIL(`i`.`inv_preciomayor`*(i.`inv_iva`/100+1))inv_preciomayor, `i`.`inv_descuento`, (`i`.`stock`) as 'Stock', `i`.`inv_iva`, `m`.`desde` 
-,CASE 
-    WHEN m.HASTA IS NULL THEN YEAR(NOW()) 
-    WHEN m.HASTA = 'UP' THEN YEAR(NOW()) 
-    ELSE m.HASTA END AS hasta
-, `m`.`marca`, `m`.`model`
-, CONCAT_WS('-',`e`.`categf`,`e`.`subcaf`,`e`.`itnbrf`) AS `equivalencias`
-, `e`.`categ` categf, `e`.`subca` subcaf, `e`.`itnbr` itnbrf
-, `a`.`fc` as 'fm', `i`.`inv_obsoleto` as 'obsoleto', f.descr as 'copro_f'
-, n.`XCAT`, n.`XSCA`
+$sqltot="SELECT `i`.`inv_codigo`, `i`.`inv_categ`, `i`.`inv_subca`, `i`.`inv_itnbr`, `ucfirst2`(`i`.`inv_descripcion`)inv_descripcion, `id`.`descrip` as 'etiqueta', '' `codsub`, `i`.`inv_barra`, round(`i`.`inv_preciodetalle`*(i.`inv_iva`/100+1),0)inv_preciodetalle, CEIL(`i`.`inv_preciomayor`*(i.`inv_iva`/100+1))inv_preciomayor, `i`.`inv_descuento`, (`i`.`stock`) as 'Stock', `i`.`inv_iva`, `m`.`desde`, `m`.`hasta`, `m`.`marca`, `m`.`model`, CONCAT_WS('-',`e`.`categf`,`e`.`subcaf`,`e`.`itnbrf`) AS `equivalencias`, `e`.`categ` categf, `e`.`subca` subcaf, `e`.`itnbr` itnbrf, `a`.`fc` as 'fm', `i`.`inv_obsoleto` as 'obsoleto', f.descr as 'copro_f'
+/*, `fun_atributos_ul`(`i`.`inv_categ`,`i`.`inv_subca`,`i`.`inv_itnbr`)  AS `atributos`
+, fun_imagenes2(`i`.`inv_codigo`) AS imagenes
+, IFNULL(`fun_atributos4`(c.`descr`
+    ,(SELECT IFNULL(GROUP_CONCAT(valor),'') FROM atributos a WHERE a.categ=i.`inv_categ` AND a.subca=i.`inv_subca` AND a.itnbr=i.`inv_itnbr` AND codig = 'POSICION')
+    ,(SELECT IFNULL(GROUP_CONCAT(valor),'') FROM atributos a WHERE a.categ=i.`inv_categ` AND a.subca=i.`inv_subca` AND a.itnbr=i.`inv_itnbr` AND codig = 'UBICACION')
+    ,(SELECT IFNULL(GROUP_CONCAT(valor),'') FROM atributos a WHERE a.categ=i.`inv_categ` AND a.subca=i.`inv_subca` AND a.itnbr=i.`inv_itnbr` AND codig = 'LADO')
+    ),f.descr) etiqueta2*/
+    , n.`XCAT`, n.`XSCA`
+    /*,CEIL((`i`.`inv_preciodetalle`*((100-`promos`.CalcDescuento('', IF(i.`inv_descuento`=5,4,i.`inv_descuento`), promos.`FunSTKMES`(1, i.`inv_codigo`, i.`stock`),((i.`inv_preciodetalle`-i.`costo`)/i.`costo`+100),'','',i.`inv_codigo`, i.`generic`))/100))*(i.`inv_iva`/100+1))inv_preciooferta*/
 FROM `inventario` `i`
     JOIN `act_inv` `a` ON `a`.`inv_codigo` = `i`.`inv_codigo`
     JOIN `act_img` `u` ON `u`.`inv_codigo` = `i`.`inv_codigo`
-    /*LEFT JOIN `mma_def` `m` ON `m`.`SUBCA` = `i`.`inv_subca`/* */
-    LEFT JOIN `v_mma` `m` ON `m`.`SUBCA` = `i`.`inv_subca`
+    LEFT JOIN `mma_def` `m` ON `m`.`SUBCA` = `i`.`inv_subca`
     LEFT JOIN `copro` `c` ON `c`.`copro` = `i`.`inv_copro`
     LEFT JOIN `copro_faltantes` `f` ON `f`.`copro` = `i`.`inv_copro`
+    /*LEFT JOIN `subcategorias_2` s ON s.`copro`=i.`inv_copro` AND NOT s.`categ` IN('E4','02')*/
     LEFT JOIN `ncopros` n ON n.`COPRO`=i.`inv_copro`
     LEFT JOIN `equivalencias` `e` ON `e`.`categf` = `i`.`inv_categ` AND `e`.`subcaf` = `i`.`inv_subca` AND `e`.`itnbrf` = `i`.`inv_itnbr`
-    LEFT JOIN inventario_descrip id on id.compa=i.compa and id.codigo=i.inv_codigo
-WHERE i.compa=1 and a.`fc` > '".$fecha."' AND `inv_categ` IN ('01','02','03','04','05','08','09') 
-/*AND `inv_categ` IN ('02')/**/
-/*AND n.`NCAT`!='02'/**/
-/*and i.inv_codigo = '03-IS75-409'/**/
-/*AND i.`generic`='500'/**/
+    LEFT JOIN inventario_descrip id on id.compa=i.compa and id.codigo=i.inv_codigo	
+WHERE i.compa=1 and a.`fc` > '".$fecha."' AND NOT `inv_categ` IN ('E4') AND n.`NCAT`!='02' 
+ /*and i.inv_codigo like '%03-HN501-524R%'/**/
+/*AND i.`generic`='500'*/
    GROUP BY `i`.`inv_codigo`
    /*HAVING NOT etiqueta2 IS NULL*/
    ORDER BY i.`inv_codigo`";
 
-//echo $sqltot; 
+echo $sqltot; 
 /*
 $fh = fopen("sqltot.txt", 'w') or die("Se produjo un error al crear el archivo");
 fwrite($fh, $sqltot) or die("No se pudo escribir en el archivo");  
@@ -69,18 +63,13 @@ fclose($fh);
 $ini = (($pagina-1)*$tam_pag);
 $fin = $tam_pag;
 $paginas = ObtDato($dbcon, "SELECT CEIL(COUNT(*)/".$tam_pag.") FROM (".$sqlbase.") as S;");
-
-$s = "SELECT *
+$sql = $dbcon->prepare("SELECT *
 , `fun_atributos_ul`(`inv_categ`,`inv_subca`,`inv_itnbr`)  AS `atributos`
 , fun_imagenes2(`inv_codigo`) AS imagenes 
-/*, fun_series(`inv_subca`)serie*/
-, fun_equival3(`inv_categ`,`inv_subca`,`inv_itnbr`)equival
 , if(etiqueta='',inv_descripcion, etiqueta) etiqueta2
-FROM (".$sqltot.") as S order by inv_codigo limit ".$ini.", ".$fin.";";
+FROM (".$sqltot.") as S order by inv_codigo limit ".$ini.", ".$fin.";");
 
-$sql = $dbcon->prepare($s);
-
-//echo $s;
+//echo "SELECT * FROM (".$sqltot.") as S order by inv_codigo limit ".$ini.",".$fin.";";
 
    try{
         $sql->execute();
@@ -104,7 +93,7 @@ $sql = $dbcon->prepare($s);
             echo '"inv_categ" : "'.$reg["inv_categ"].'",';
             echo '"inv_subca" : "'.$reg["inv_subca"].'",';
             echo '"inv_itnbr" : "'.$reg["inv_itnbr"].'",';
-            echo '"inv_descripcion" : "'.clstr($reg["inv_descripcion"]).'",';
+            echo '"inv_descripcion" : "'.$reg["inv_descripcion"].'",';
             //echo '"etiqueta" : "'.$reg["etiqueta"].'",';
             echo '"etiqueta" : "'.trim($reg["etiqueta2"]).'",';
             //echo '"codsub" : "'.$reg["codsub"].'",';
@@ -121,25 +110,20 @@ $sql = $dbcon->prepare($s);
             echo '"hasta" : "'.$reg["hasta"].'",';
             echo '"marca" : "'.$reg["marca"].'",';
             echo '"model" : "'.$reg["model"].'",';
-
-            //echo '"equivalencias" : "'.$reg["equivalencias"].'",';
-            //echo '"categf" : "'.$reg["categf"].'",';
-            //echo '"subcaf" : "'.$reg["subcaf"].'",';
-            //echo '"itnbrf" : "'.$reg["itnbrf"].'",';
-
+            echo '"equivalencias" : "'.$reg["equivalencias"].'",';
+            echo '"categf" : "'.$reg["categf"].'",';
+            echo '"subcaf" : "'.$reg["subcaf"].'",';
+            echo '"itnbrf" : "'.$reg["itnbrf"].'",';
             echo '"fm" : "'.$reg["fm"].'",';
             echo '"obsoleto" : "'.$reg["obsoleto"].'",';
-
-            //echo '"mma_motor" : '.$reg["serie"].',';
-
-            echo '"equivalencias" : "'.$reg["equival"].'",';
-
+            
             $atrib = $reg["atributos"];
             $atrib = str_ireplace('"','',$atrib);
             $atrib = str_ireplace("'","",$atrib);
             $atrib = str_ireplace("\\","",$atrib);
             echo '"atributos" : "'.$atrib.'",';
             
+            //echo '"imagenes" : '.$reg["imagenes"];
             echo $reg["imagenes"];
             echo "}";
             $coma = ",";
