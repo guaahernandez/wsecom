@@ -10,6 +10,8 @@ $keys = array();
 array_push($keys, 'test2021');
 array_push($keys, '76fbd75f96a01e779354f84f233ac550');//EX2
 array_push($keys, 'cd3dc8b6cffb41e4163dcbd857ca87da');//SPIDER
+array_push($keys, '6d7ee0d995ce1a025ca92ea235db6853');//BOT2023
+array_push($keys, 'abeca24bb5ade915abe625d4b5ecd59f');//APPro
 
 $autoanula = 0;
 
@@ -17,9 +19,8 @@ $autoanula = 0;
 $ip_apache_harbour = '10.0.1.151';
 $ip_apache_harbour81 = '10.0.1.151:84';
 //$ip_apache_harbour = '10.0.5.40';
-
-if(in_array($key, $keys)){
-    
+//echo $ip_apache_harbour;
+if(in_array($key, $keys)){    
     /* utilizar la variable que nos viene o establecerla nosotros */
 
     $pagin = isset($_POST['metodo']) ? ($_POST['metodo']) : '';
@@ -44,17 +45,28 @@ if(in_array($key, $keys)){
     $boleta = isset($_POST['boleta']) ? ($_POST['boleta']) : '';
     $monto = isset($_POST['monto']) ? ($_POST['monto']) : 0;
     $destino = isset($_POST['destino']) ? ($_POST['destino']) : '';
+    $sucursal = isset($_POST['sucursal']) ? ($_POST['sucursal']) : '';
     $cia = isset($_POST['cia']) ? ($_POST['cia']) : 1;
     $noimp = (isset($_POST['noimpr'])) ? $_POST['noimpr'] : "0";
     $pid = 0;
     $modelo = (isset($_POST['modelo'])) ? $_POST['modelo'] : "";
     $marca = (isset($_POST['marca'])) ? $_POST['marca'] : "";
+    $familia = (isset($_POST['familia'])) ? $_POST['familia'] : "";
+    $descrip = (isset($_POST['descrip'])) ? $_POST['descrip'] : "";
+    $test = (isset($_POST['test'])) ? $_POST['test'] : "0";
+    $campos = (isset($_POST['campos'])) ? $_POST['campos'] : "";
+    $ruta = (isset($_POST['ruta'])) ? $_POST['ruta'] : "";
+    $tabla = (isset($_POST['tabla'])) ? $_POST['tabla'] : "";
+    $where = (isset($_POST['where'])) ? $_POST['where'] : "";
+    $order = (isset($_POST['order'])) ? $_POST['order'] : "";
+    $json = (isset($_POST['json'])) ? $_POST['json'] : "";
+    
     
     $respuesta = "";
     
     //if(strpos(' verificar codigos anula_reserva reservar verificardet orden_fact', $pagin) > 0){
     try{
-        if(strpos(' verificar codigos anula_reserva reservar verificardet orden_fact app_anulaboleta app_creaboleta ws_dp', $pagin) > 0){
+        if(strpos(' verificar codigos anula_reserva reservar verificardet orden_fact app_anulaboleta app_creaboleta ws_dp app_cxcbarra reclip t_pedido t_ordentaller ', $pagin) > 0){
             //include('conn.php');
             $dbcon = connect($db);
 
@@ -66,7 +78,7 @@ if(in_array($key, $keys)){
                                                                                                     // consulta si hay procesos activos
             $pro = ObtDato($dbcon, "SELECT count(*)cont FROM procesos where estado='1' AND fini > DATE_SUB(NOW(), INTERVAL 60 SECOND);");
 
-            $num = 60;                  //se prepara pa consultar durante los segundos
+            $num = 60;                  //se prepara para consultar durante los segundos
             if($pro > 1) $num = 0;      //si hay procesos activos pone los segundos en 0
 
             while ($num < 60){          //se ejecuta mientras no se acaben los segundos
@@ -79,8 +91,7 @@ if(in_array($key, $keys)){
                 }*/
 
                 $sqlt = $dbcon->prepare("LOCK TABLES procesos_inst i read, procesos p write;"); //bloquea la tabla 
-                $sqlt->execute();
-                
+                $sqlt->execute();                
 
                 //consulta si hay alguna instancia disponible
                 $sqlins = "SELECT CONCAT(i.`id`, '|',i.`direccion`) FROM `procesos_inst` i
@@ -108,6 +119,33 @@ if(in_array($key, $keys)){
     }
     /**/
     switch ($pagin){
+        case "versiones":
+            include('versiones.php');
+            break;
+        case "t_ordentaller":
+            include('taller/orden_taller.php');
+            break;
+        case "t_pedido":
+            include('taller/taller_pedido.php');
+            break;
+        case "eliminar":
+            include('eliminar_sku.php');
+            break;
+        case "reclip":
+            include('reclip.php');
+            break;
+        case "series": 
+            include('series.php');
+            break;
+        case "app_cxcbarra": 
+            include('app_cxcbarra.php');
+            break;
+        case "botarticulos": 
+            include('bot/articulos.php');
+            break;
+        case "botmotores": 
+            include('bot/motores.php');
+            break;
         case "botyears": 
             include('bot/years.php');
             break;
@@ -190,6 +228,7 @@ if(in_array($key, $keys)){
             include('car_verificar.php');
             break;
         case "verificardet": 
+            //echo "verificardet";
             include('car_verificardet.php');
             break;
         case "verificardet81": 
@@ -249,7 +288,11 @@ if(in_array($key, $keys)){
     }
     //finalizado el proceso en cola lo quita para que continue el proximo
     if($pid > 0) {
-        Ejecutar($dbcon, "UPDATE procesos SET estado='0', ffin=NOW(), respuesta='".$respuesta."' WHERE pid=".$pid."");
+        //Ejecutar($dbcon, "UPDATE procesos SET estado='0', ffin=NOW(), respuesta='".$respuesta."' WHERE pid=".$pid."");
+        $sql = $dbcon->prepare("UPDATE procesos SET estado='0', ffin=NOW(), respuesta=:RESPUESTA WHERE pid=:PID");
+        $sql->bindValue(':RESPUESTA', $respuesta);
+        $sql->bindValue(':PID', $pid);
+        $sql->execute();
         unset($dbcon);
     }
 }else{

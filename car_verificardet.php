@@ -9,6 +9,7 @@
     
     //url contra la que atacamos
     //$ch = curl_init("http://10.0.5.40/ws/ws_verificar_inv2.prg".$data);
+    //echo "http://".$ip_apache_harbour."/ws/ws_verificar_inv2.prg".$data;
     $ch = curl_init("http://".$ip_apache_harbour."/ws/ws_verificar_inv2.prg".$data);
     //a true, obtendremos una respuesta de la url, en otro caso, 
     //true si es correcto, false si no lo es
@@ -18,6 +19,7 @@
     
     //obtenemos la respuesta
     $json = curl_exec($ch);
+    //echo $json;
     $info = json_decode($json, true);
     // Se cierra el recurso CURL y se liberan los recursos del sistema
     curl_close($ch);   

@@ -39,9 +39,9 @@ if($autoanula == 0){
            
        }else{
            if($autoanula == 0){
-               header('HTTP/1.1 500 Internal Server Error');
+               header('HTTP/1.1 204 No Found');
                echo $json;
-               $respuesta = "500";
+               $respuesta = "204";
                //exit();
            }
        }

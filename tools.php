@@ -56,6 +56,12 @@ function clstr($val_){
     $val_ = str_replace('Ó', '&Oacute;', $val_);
     $val_ = str_replace('Ú', '&Uacute;', $val_);
     $val_ = str_replace('Ñ', '&Ntilde;', $val_);
+    $val_ = str_replace('á', '&aacute;', $val_);
+    $val_ = str_replace('é', '&eacute;', $val_);
+    $val_ = str_replace('í', '&iacute;', $val_);
+    $val_ = str_replace('ó', '&oacute;', $val_);
+    $val_ = str_replace('ú', '&uacute;', $val_);
+    $val_ = str_replace('ñ', '&ntilde;', $val_);
     return $val_;
 }
 

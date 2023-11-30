@@ -2,11 +2,17 @@
 //include('conn.php');
 $dbcon = connect($db);
 
+if($key<>'test2021'){
+    $s = "insert into consumows_log(metodo, pagin, canti, fecha) values ('marcas',0, 0, '$fecha')";
+    $sql = $dbcon->prepare($s);
+    $sql->execute();
+}
+
 $urll=ObtDato($dbcon, "select dato from parametros where nombre='urllogos'");
 $urlb=ObtDato($dbcon,"select dato from parametros where nombre='urlbanner'");
 
 /* sacamos las facturas de la bd */
-$sql = $dbcon->prepare("SELECT codigo, marca, if(urllogo!='',concat('".$urll."',urllogo),'')urllogo, if(urlbanner!='',concat('".$urlb."',urlbanner),'')urlbanner FROM marcas");
+$sql = $dbcon->prepare("SELECT concat('',codigo) codigo, marca, if(urllogo!='',concat('".$urll."',urllogo),'')urllogo, if(urlbanner!='',concat('".$urlb."',urlbanner),'')urlbanner FROM marcas");
 
 
    try{
@@ -20,7 +26,17 @@ $sql = $dbcon->prepare("SELECT codigo, marca, if(urllogo!='',concat('".$urll."',
 	
 	if ($sql->rowCount() > 0){
 		header('HTTP/1.1 200 OK');
-		echo json_encode( $sql->fetchALL(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_SLASHES);
+		echo json_encode( $sql->fetchALL(PDO::FETCH_ASSOC),JSON_UNESCAPED_SLASHES );
+        // echo "[";    
+        //     //echo '"sql" : "'.$st.'",';
+        //     echo '"datos" : [';
+        //     //echo json_encode( $sql->fetchALL(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_SLASHES);
+        //     $marcas = $sql->fetchALL(PDO::FETCH_ASSOC);
+        //     foreach ($marcas as $marca){
+        //             $cmodel = "";
+        //             echo $coma;
+        //             echo "{";                
+        //             echo '"IND_MARCA" : '.$marca["ind_marca"].',';
 		unset($sql); unset($dbcon);
 		exit();
 	}

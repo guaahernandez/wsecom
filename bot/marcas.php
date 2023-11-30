@@ -2,7 +2,7 @@
 //include('conn.php');
 $dbcon = connect($db);
 /* sacamos las facturas de la bd */
-$sql = $dbcon->prepare("SELECT DISTINCT marca FROM `mma_v2` GROUP BY marca ORDER BY marca;");
+$sql = $dbcon->prepare("SELECT * FROM `botmarcas` ORDER BY marca;");
 
 
    try{

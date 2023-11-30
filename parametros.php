@@ -5,7 +5,7 @@ header('Content-type: application/json');
 include('conn.php');
 $dbcon = connect($db);
 
-$dirpruebas = ObtDato($dbcon, "SELECT dato FROM parametros where nombre = 'enpruebas';");
+$dirpruebas = 0;//ObtDato($dbcon, "SELECT dato FROM parametros where nombre = 'enpruebas';");
 
 $enlinea = ObtDato($dbcon, "SELECT dato FROM parametros where nombre = 'enlinea';");
 if($enlinea == '0'){

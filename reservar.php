@@ -16,7 +16,7 @@
        $vinfo = json_decode($vjson, true);
        if($vinfo[0]["code"] != '200'){ /*code <> 200 = no alcanza el inventario disponible*/
            echo $vjson;
-           SalvaError('reservar.php-verificartot', 'Inventario insuficiente', '', $dbcon);
+           SalvaError('reservar.php-verificartot', 'Inventario insuficiente', $vdata, $dbcon);
        }else{
            /****************************/
            $sqlt = $dbcon->prepare("LOCK TABLES ws_consec WRITE;"); //bloquea la tabla 
