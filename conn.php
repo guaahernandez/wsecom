@@ -1,7 +1,7 @@
 <?php
 $db = [
     'host' => '200.105.96.146:13568',
-    'username' => 'webservice',
+    'username' => 'tlinea',
     'password' => 'argcmy@10!',
     'db' => 'tienda' //Cambiar al nombre de tu base de datos
 ];

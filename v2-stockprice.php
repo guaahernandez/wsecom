@@ -5,7 +5,7 @@ Ejecutar($dbcon, "SET SESSION group_concat_max_len = 10000;");
 
 /*INVENTARIO CON SUBCATEGORIAS */
 //include('conn.php');
-if($key<>'test2021'){
+if($key<>'tester2024'){
     $s = "insert into inventariows_log(pagin, canti, fecha) values ($pagina, $tam_pag, '$fecha')";
     $sql = $dbcon->prepare($s);
     $sql->execute();

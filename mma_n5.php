@@ -5,15 +5,22 @@ $dbcon = connect($db);
 $year = $fecha;
 $count = 0;
 
-if($key<>'test2021'){
-    $s = "insert into consumows_log(metodo, pagin, canti, fecha) values ('mma_n2',$saltar, $tam_pag, '$fecha')";
+$fecha = str_replace('%3A', ':', $fecha);
+$fecha = str_replace('%20', ' ', $fecha);
+$fecha = str_replace('%22', '', $fecha);
+$fecha = date("Y-m-d H:i:s", strtotime($fecha));
+
+if($key<>'tester2024'){
+    $s = "insert into consumows_log(metodo, pagin, canti, fecha) values ('mma_n5',$saltar, $tam_pag, '$fecha')";
     $sql = $dbcon->prepare($s);
     $sql->execute();
 }
 
-$st = "create temporary table tmma SELECT t.`marca`, t.`MODEL` modelo, t.`YEAR` anno, t.`motor` motor, t.`descrip` descripcion, t.`familia` FROM `mma_v2` t
-WHERE t.fecham>='$year' ORDER BY t.marca, t.MODEL, t.YEAR, t.motor limit $saltar, $tampag;";
-//echo $st;
+$st = "create temporary table tmma SELECT t.`marca`, t.`MODEL` modelo, t.`YEAR` anno, t.`motor` motor, t.`descrip` descripcion, t.`familia` 
+FROM `mma_v2` t
+INNER JOIN `marcas_activas` a ON a.`marca`=t.`MARCA`
+WHERE t.fecham>='$fecha' ORDER BY t.marca, t.MODEL, t.YEAR, t.motor limit $saltar, $tampag;";
+echo $st;
 Ejecutar($dbcon, $st);
 
 $s = "SELECT * FROM `tmma` ORDER BY marca, modelo, anno, motor;";

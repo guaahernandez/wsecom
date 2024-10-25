@@ -2,7 +2,10 @@
 //include('conn.php');
 $dbcon = connect($db);
 /* sacamos las facturas de la bd */
-$sql = $dbcon->prepare("SELECT codigo, nombre FROM cias2 where filas=1;");
+//$sql = $dbcon->prepare("SELECT codigo, nombre FROM cias2 where filas=1;");
+$sql = $dbcon->prepare("SELECT sede000 codigo, IFNULL(s.`descrip`,nomco00)nombre FROM tienda.pcia p 
+LEFT JOIN xama.`sedes` s ON s.`sede`=p.`sede000`
+WHERE sede000 != '' GROUP BY sede000;");
 
 
    try{

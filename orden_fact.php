@@ -5,6 +5,24 @@
 
    try{
        
+        /**Agrega Log */
+        
+    //    $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
+    //    $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
+    //    $sqlt = $dbcon->prepare($sqlinsert); 
+    //    $sqlt->bindParam(':json', $json_proc);
+    //    $sqlt->execute();
+       /**/
+
+       if ($pedido == ""){                                   //si el dato pedido esta en blanco
+            header('HTTP/1.1 404 No Found');
+            echo json_encode(array('code' => '204', 'message'=>'No Content', 'detail' => 'El pedido es requerido'));
+            $respuesta = "204-Pedido en blanco";
+            unset($sql); 
+            //SalvaError('orden_fact.php', "No Content", "No hay reserva para el pedido ".$pedido, $dbcon);
+            goto end;
+        }    
+        
        $sql = $dbcon->prepare("select distinct cia_res from reserva_det where pedido='".$pedido."'");
        $sql->execute();
        
@@ -93,20 +111,22 @@
            goto end;
        }
        /**/
-       $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
-       //$json = str_ireplace("'","",$_POST["json"]);
-       //$sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."','".$json."', NOW())";
+
+       /**Agrega Log */
        
+       $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
        $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
        $sqlt = $dbcon->prepare($sqlinsert); 
        $sqlt->bindParam(':json', $json_proc);
        $sqlt->execute();
-       
+       /**/
        
        $sucursal = ObtDato($dbcon, "SELECT cia_des FROM `reserva_enc` WHERE pedido='".$pedido."' LIMIT 1;");
        
        $direccion = str_ireplace("'","",$info[0]["DIRECCION"]);
-       $observaciones = str_ireplace("'","",$info[0]["OBSERVACIONES"]);
+
+       $observaciones = 'PED:'.$pedido.' ';
+       $observaciones .= str_ireplace("'","",$info[0]["OBSERVACIONES"]);
        
        /*
        $sqlinsert = "INSERT INTO `ordenes_enc` (`skey`, `pedido`, `cedula`, `nombre`, `sucursal`, `mediopago`, `tipoid`, `codigocliente`, `correo`, `telefono`, `direccion`, `observaciones`, `placa`, `marca`, `modelo`, `anno`, `pago`, `fc`, clase, tipofe, COIV004) VALUES ";

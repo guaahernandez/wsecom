@@ -1,7 +1,18 @@
 <?php
 //include('conn.php');
 
-$sqlbase="update reserva_enc set estado = 'CO', pago = :pago00 where pedido = :pedido";
+$referencia = isset($_POST['referencia']) ? ($_POST['referencia']) : '';
+$autorizacion = isset($_POST['autorizacion']) ? ($_POST['autorizacion']) : '';
+$tarjeta = isset($_POST['tarjeta']) ? ($_POST['tarjeta']) : '';
+$terminal = isset($_POST['terminal']) ? ($_POST['terminal']) : '';
+
+$sqlbase="update reserva_enc set estado = 'CO'
+, pago = :pago00
+, referencia = :referencia00
+, autorizacion = :autorizacion00
+, tarjeta = :tarjeta00
+, terminal = :terminal00
+where pedido = :pedido";
 
 $dbcon = connect($db);
 
@@ -11,6 +22,12 @@ $idioma->execute();
 $sql = $dbcon->prepare($sqlbase);
 $sql->bindParam(':pago00', $datospago);
 $sql->bindParam(':pedido', $pedido);
+$sql->bindParam(':referencia00', $referencia);
+$sql->bindParam(':autorizacion00', $autorizacion);
+$sql->bindParam(':tarjeta00', $tarjeta);
+$sql->bindParam(':terminal00', $terminal);
+
+
    try{
         $sql->execute();
        

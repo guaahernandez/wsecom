@@ -2,7 +2,12 @@
 //include('conn.php');
 $dbcon = connect($db);
 
-if($key<>'test2021'){
+$fecha = str_replace('%3A', ':', $fecha);
+$fecha = str_replace('%20', ' ', $fecha);
+$fecha = str_replace('%22', '', $fecha);
+$fecha = date("Y-m-d H:i:s", strtotime($fecha));
+
+if($key<>'tester2024'){
     $s = "insert into consumows_log(metodo, pagin, canti, fecha) values ('marcas',0, 0, '$fecha')";
     $sql = $dbcon->prepare($s);
     $sql->execute();

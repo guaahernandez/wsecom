@@ -31,6 +31,7 @@ if($info[0]["code"]=='200'){
     exit();
 }else{
     echo $json;
+    $respuesta = '400';
 }
 
 continuar:

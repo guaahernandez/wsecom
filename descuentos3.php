@@ -25,6 +25,7 @@ $sku = "";
 $pcia = (isset($nuevos)) ? $nuevos : 1;
 $codigo = explode('|', $codigos);//para recorrer los codigos
 
+
 //print_r($codigo);
 //1 - Crear array de sku con sus propiedades.
 $bd = array();
@@ -103,7 +104,6 @@ if($aplicagen!=''){
 $aplicagen="";
 /** */
 /////////////////////////////////////////////
-
 
 //3 - Busca si los productos que recibe estan en algun combo, si estan recorre la consulta 
 //revisando si cumplen con los parametros para que aplique el descuento.

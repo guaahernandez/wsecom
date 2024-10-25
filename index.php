@@ -1,17 +1,21 @@
 <?php
+
 include("tools.php");
 include("parametros.php");
 header('Content-type: application/json');
 set_time_limit(60);
 //echo $_POST['key'];
-$key = isset($_POST['key']) ? $_POST['key'] : ''; //'' es por defecto
+$key = isset($_POST['key']) ? $_POST['key'] : ""; //'' es por defecto
+if($key=="") $key = isset($_GET['key']) ? $_GET['key'] : ""; //'' es por defecto
 
 $keys = array();
+array_push($keys, 'tester2024');
 array_push($keys, 'test2021');
 array_push($keys, '76fbd75f96a01e779354f84f233ac550');//EX2
 array_push($keys, 'cd3dc8b6cffb41e4163dcbd857ca87da');//SPIDER
 array_push($keys, '6d7ee0d995ce1a025ca92ea235db6853');//BOT2023
 array_push($keys, 'abeca24bb5ade915abe625d4b5ecd59f');//APPro
+array_push($keys, 'APPro2024*');//APPro
 
 $autoanula = 0;
 
@@ -20,10 +24,40 @@ $ip_apache_harbour = '10.0.1.151';
 $ip_apache_harbour81 = '10.0.1.151:84';
 //$ip_apache_harbour = '10.0.5.40';
 //echo $ip_apache_harbour;
+
 if(in_array($key, $keys)){    
     /* utilizar la variable que nos viene o establecerla nosotros */
+    //sucursal=S-05&destino=E&estado=3&tiquete=E-199&factura=5646&monto=500&tipodoc=V&codtrans=49
+    $pagin = isset($_POST['metodo']) ? ($_POST['metodo']) : "";
+    if($pagin=="") $pagin = isset($_GET['metodo']) ? $_GET['metodo'] : ""; //'' es por defecto
 
-    $pagin = isset($_POST['metodo']) ? ($_POST['metodo']) : '';
+    $sucursal = isset($_POST['sucursal']) ? ($_POST['sucursal']) : '';
+    if($sucursal=="") $sucursal = isset($_GET['sucursal']) ? $_GET['sucursal'] : ""; //'' es por defecto
+
+    $destino = isset($_POST['destino']) ? ($_POST['destino']) : '';
+    if($destino=="") $destino = isset($_GET['destino'])? $_GET['destino'] : ""; //'' es por defecto
+
+    $estado = isset($_POST['estado']) ? ($_POST['estado']) : '';
+    if($estado=="") $estado = isset($_GET['estado'])? $_GET['estado'] : ""; //'' es por defecto
+    
+    $tiquete = isset($_POST['tiquete']) ? ($_POST['tiquete']) : '';
+    if($tiquete=="") $tiquete = isset($_GET['tiquete'])? $_GET['tiquete'] : ""; //'' es por defecto
+
+    $factura = isset($_POST['factura']) ? ($_POST['factura']) : '';
+    if($factura=="") $factura = isset($_GET['factura'])? $_GET['factura'] : ""; //'' es por defecto
+
+    $monto = 0;
+    $monto = isset($_POST['monto']) ? ($_POST['monto']) : 0;
+    if($monto==0) $monto = isset($_GET['monto'])? $_GET['monto'] : 0; //'' es por defecto
+
+    $tipodoc = isset($_POST['tipodoc']) ? ($_POST['tipodoc']) : '';
+    if($tipodoc=="") $tipodoc = isset($_GET['tipodoc'])? $_GET['tipodoc'] : ""; //'' es por defecto
+
+    $codtrans = 0;
+    $codtrans = isset($_POST['codtrans']) ? ($_POST['codtrans']) : 0;
+    if($codtrans==0) $codtrans = isset($_GET['codtrans'])? $_GET['codtrans'] : 0; //'' es por defecto
+    //echo $codtrans;
+
     $saltar = isset($_POST['saltar']) ? $_POST['saltar'] : 0;
     $placa = isset($_POST['placa']) ? ($_POST['placa']) : '';
     $clase = isset($_POST['clase']) ? ($_POST['clase']) : '';
@@ -44,9 +78,9 @@ if(in_array($key, $keys)){
     $datospago = isset($_POST['datospago']) ? ($_POST['datospago']) : '';
     $boleta = isset($_POST['boleta']) ? ($_POST['boleta']) : '';
     $monto = isset($_POST['monto']) ? ($_POST['monto']) : 0;
-    $destino = isset($_POST['destino']) ? ($_POST['destino']) : '';
-    $sucursal = isset($_POST['sucursal']) ? ($_POST['sucursal']) : '';
     $cia = isset($_POST['cia']) ? ($_POST['cia']) : 1;
+    $ciaenvia = isset($_POST['ciaenvia']) ? ($_POST['ciaenvia']) : "";
+    $ciarecibe = isset($_POST['ciarecibe']) ? ($_POST['ciarecibe']) : "";
     $noimp = (isset($_POST['noimpr'])) ? $_POST['noimpr'] : "0";
     $pid = 0;
     $modelo = (isset($_POST['modelo'])) ? $_POST['modelo'] : "";
@@ -60,20 +94,23 @@ if(in_array($key, $keys)){
     $where = (isset($_POST['where'])) ? $_POST['where'] : "";
     $order = (isset($_POST['order'])) ? $_POST['order'] : "";
     $json = (isset($_POST['json'])) ? $_POST['json'] : "";
+    $alium = (isset($_POST['alium'])) ? $_POST['alium'] : "0";
+    $excep = (isset($_POST['excep'])) ? $_POST['excep'] : "";
+    $consulta = (isset($_POST['consulta'])) ? $_POST['consulta'] : "0";//0=todo, 1=stock y precio, 2=otros, default=0
     
     
-    $respuesta = "";
+    $respuesta = "410";
     
     //if(strpos(' verificar codigos anula_reserva reservar verificardet orden_fact', $pagin) > 0){
     try{
-        if(strpos(' verificar codigos anula_reserva reservar verificardet orden_fact app_anulaboleta app_creaboleta ws_dp app_cxcbarra reclip t_pedido t_ordentaller ', $pagin) > 0){
+        if(strpos(' filas_entreg_add t_verific_stock verificar codigos anula_reserva reservar verificardet orden_fact app_anulaboleta app_creaboleta ws_dp app_cxcbarra reclip t_erp_taller t_taller_erp ', $pagin) > 0){
             //include('conn.php');
             $dbcon = connect($db);
 
-            /**elimina la cola de procesos un dia hacia atras */
-            Ejecutar($dbcon, "DELETE FROM procesos WHERE fini < DATE_SUB(NOW(), INTERVAL 5 DAY);");
-
-            Ejecutar($dbcon, "INSERT INTO procesos (proceso, fini) values('".$pagin."', NOW())");   //inserta proceso actual
+            /**elimina la cola de procesos viejos */
+            Ejecutar($dbcon, "DELETE FROM procesos WHERE fini < DATE_SUB(NOW(), INTERVAL 3 DAY);");
+        
+            Ejecutar($dbcon, "INSERT INTO procesos (proceso, fini, respuesta) values('".$pagin."', NOW(),'410')");   //inserta proceso actual
             $pid = ObtDato($dbcon, "SELECT last_insert_id();");                                     //consulta pid de proceso creado
                                                                                                     // consulta si hay procesos activos
             $pro = ObtDato($dbcon, "SELECT count(*)cont FROM procesos where estado='1' AND fini > DATE_SUB(NOW(), INTERVAL 60 SECOND);");
@@ -119,14 +156,23 @@ if(in_array($key, $keys)){
     }
     /**/
     switch ($pagin){
+        case "filas_entreg_add":
+            include('filas/filas_entrega_add.php');
+            break;
+        case "relaciones":
+            include('relacionesN5.php');
+            break;
+        case "t_verific_stock":
+            include('taller/verific_stock.php');
+            break;
         case "versiones":
             include('versiones.php');
             break;
-        case "t_ordentaller":
-            include('taller/orden_taller.php');
+        case "t_erp_taller":
+            include('taller/erp_taller.php');
             break;
         case "t_pedido":
-            include('taller/taller_pedido.php');
+            include('taller/taller_erp.php');
             break;
         case "eliminar":
             include('eliminar_sku.php');
@@ -284,7 +330,7 @@ if(in_array($key, $keys)){
             break;
         default:
             header('HTTP/1.1 405 Method Not Allowed');
-            echo json_encode(array('Method Not Allowed'=>'405'));
+            echo json_encode(array('code' => '405', 'message'=>'Method Not Allowed'));
     }
     //finalizado el proceso en cola lo quita para que continue el proximo
     if($pid > 0) {
@@ -297,7 +343,7 @@ if(in_array($key, $keys)){
     }
 }else{
     header('HTTP/1.1 405 Not Allowed');
-    echo json_encode(array('Error de licenciamiento'=>'Key no valido'));
+    echo json_encode(array('Error de licenciamiento'=>'Key no valido - key: '.$key));
     exit;
 }
 ?>

@@ -1,16 +1,10 @@
     <?php
    try{       
        
-    //    $json_proc = str_ireplace("<", "{", $json);
-    //    $json_proc = str_ireplace(">", "}", $json_proc);
-    //    $json_proc = str_ireplace("'", "", $json_proc);
-    //    $json_proc = str_ireplace("?", "\"", $json_proc);
-       
-       //echo $json;
        //envia datos para crear el pedido
-        $data = "?pedido=".$pedido."&json=".$json."&ruta=".$ruta."&cia=".$cia."&test=1";
-        $apiUrl = 'http://'.$ip_apache_harbour.'/ws/taller_orden.prg'.$data; //llama webservice de orden de facturar
-       //echo $apiUrl;
+        $data = "?json=".$json."&test=$test";
+        $apiUrl = 'http://'.$ip_apache_harbour.'/ws/tal_verific_stock.prg'.$data; //llama webservice de crear pedido
+        //echo $apiUrl;
         $curl = curl_init($apiUrl);
         curl_setopt($curl, CURLOPT_ENCODING,"");
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
@@ -19,7 +13,7 @@
         $info = json_decode($json, true);
         
         echo $json;
-
+        $respuesta = '200';
        
        
     } catch(Exception $e) {
@@ -27,8 +21,8 @@
         header('HTTP/1.1 500 Internal Server Error');
         echo "[".json_encode(array('code' => '500', 'sql' => substr($sqlinsert,0,50).'...' ,'Caught exception: ',  $e->getMessage()))."]";
         unset($sql);
-        $respuesta = $e->getMessage();
-        SalvaError('orden_taller.php', $e->getMessage(), $sqlinsert, $dbcon);
+        $respuesta = "500";
+        SalvaError('verific_stock.php', $e->getMessage(), $sqlinsert, $dbcon);
         /** */
     }
 	

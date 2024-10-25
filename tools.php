@@ -62,6 +62,15 @@ function clstr($val_){
     $val_ = str_replace('ó', '&oacute;', $val_);
     $val_ = str_replace('ú', '&uacute;', $val_);
     $val_ = str_replace('ñ', '&ntilde;', $val_);
+    $val_ = str_replace('"', '\"', $val_);
+    $val_ = str_replace('°', '&#176;', $val_);
+    $val_ = str_replace('×', '&#215;', $val_);
+    $val_ = str_replace('•', '&#8226;', $val_);
+    $val_ = str_replace('¡', '&#161;', $val_);
+    $val_ = str_replace('¼', '&#188;', $val_);
+    $val_ = str_replace('½', '&#189;', $val_);
+    $val_ = str_replace('¾', '&#190;', $val_);
+    
     return $val_;
 }
 

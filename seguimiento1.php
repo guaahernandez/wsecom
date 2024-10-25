@@ -56,7 +56,7 @@
         
         
         //datos a enviar
-        $data = array("subject" => "Pedido #".$pedido, "to" => $correo, "html" => $html, "text" => "Pedido #".$pedido, "key" => "test2021");
+        $data = array("subject" => "Pedido #".$pedido, "to" => $correo, "html" => $html, "text" => "Pedido #".$pedido, "key" => "tester2024");
         //url 
         $ch = curl_init("http://localhost/sendmail/");
         //a true, obtendremos una respuesta de la url, en otro caso, 

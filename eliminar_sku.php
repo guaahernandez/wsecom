@@ -8,10 +8,17 @@ $fecha = str_replace('%20', ' ', $fecha);
 $fecha = str_replace('%22', '', $fecha);
 $fecha = date("Y-m-d H:i:s", strtotime($fecha));
 
-/*  */
-$sql = $dbcon->prepare("SELECT e.inv_codigo codigo FROM act_eliminados e 
-WHERE e.`fc` > '$fecha' AND LEFT(e.`inv_codigo`,2) IN ('01','02','03','04','05','08','09');");
+$s = "insert into consumows_log(metodo, pagin, canti, fecha) values ('Eliminar',$saltar, $tam_pag, '$fecha')";
+$sql = $dbcon->prepare($s);
+$sql->execute();
 
+/*  */
+$s = "SELECT a.inv_codigo FROM `act_eliminados` a 
+INNER JOIN `inventario` i ON i.`inv_codigo`=a.`inv_codigo`
+WHERE i.`compa`=1 AND a.fc > '$fecha' AND i.`inv_categ` IN ('01','02','03','04','05','08','09');";
+$sql = $dbcon->prepare($s);
+
+//echo $s;
 
    try{
         $sql->execute();

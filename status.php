@@ -1,7 +1,7 @@
 
 <?php
 
-    include('conn.php');
+    //include('conn.php');
     $dbcon = connect($db);
 
     $strsql = "SELECT e.`pedido`,e.`cedula`, e.`nombre`, d.`codigo`, d.`descripcion`, r.`cia_res`, r.`cant_res`, c1.`desc_trasa` destino, 
