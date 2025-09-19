@@ -36,6 +36,12 @@
            goto end;
        }       
        
+       
+       $sqlinsert = "insert into taller.applog_event (metodo, fecha, detalle)values ";       
+       $sqlinsert .= "('t_pedido', now(), :json)";
+       $sqll = $dbcon->prepare($sqlinsert); 
+       $sqll->bindParam(':json', $json_proc);
+       $sqll->execute();
        /**/
 
        /*
@@ -63,7 +69,7 @@
             FROM taller.prefawms p
             LEFT JOIN tienda.`pcia` c1 ON c1.compa00=p.`ciage`
             WHERE facno='".$info["idInterno"]."';");
-        /// echo "CIA TALLER: ". $ciataller; 
+        // echo "CIA TALLER: ". $ciataller; 
        //Busca si hay registros nuevo para envialos en el Json
 
        $sql = "SELECT d.`compa`, d.`idweb`, i.`inv_categ` categ, i.`inv_subca` subca, i.`inv_itnbr` itnbr, i.`inv_descripcion` descr, d.`cantidad`
@@ -168,6 +174,7 @@
         $json = curl_exec($curl);
         $info = json_decode($json, true);
         
+        $respuesta = "200";
         echo $json;
        /* */
        

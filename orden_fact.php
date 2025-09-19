@@ -1,17 +1,22 @@
-    <?php
-//include('conn.php');
-//$dbcon = connect($db);
-/* sacamos las facturas de la bd */
-
+<?php
    try{
-       
-        /**Agrega Log */
-        
-    //    $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
-    //    $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
-    //    $sqlt = $dbcon->prepare($sqlinsert); 
-    //    $sqlt->bindParam(':json', $json_proc);
-    //    $sqlt->execute();
+         /** */
+       $json_proc = str_ireplace("<", "{", $_POST["json"]);
+       $json_proc = str_ireplace(">", "}", $json_proc);
+       $json_proc = str_ireplace("'", "", $json_proc);
+       $json_proc = str_ireplace("?", "\"", $json_proc);
+
+       $dirpruebas = isset($_POST['test']) ? $_POST['test'] : "0";
+         if($dirpruebas=="0") $dirpruebas = isset($_GET['test']) ? $_GET['test'] : "0";
+
+       //$json_proc = acentos($json_proc);
+       /**Agrega Log_2*/
+       /* 
+       $sqlinsert = "insert into ordenes_log_2 (skey, pedido, json, fc)values ";
+       $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
+       $sqlt = $dbcon->prepare($sqlinsert); 
+       $sqlt->bindParam(':json', $json_proc);
+       $sqlt->execute();
        /**/
 
        if ($pedido == ""){                                   //si el dato pedido esta en blanco
@@ -19,7 +24,7 @@
             echo json_encode(array('code' => '204', 'message'=>'No Content', 'detail' => 'El pedido es requerido'));
             $respuesta = "204-Pedido en blanco";
             unset($sql); 
-            //SalvaError('orden_fact.php', "No Content", "No hay reserva para el pedido ".$pedido, $dbcon);
+            SalvaError('orden_fact.php', "El pedido es requerido", "El pedido es requerido.", $dbcon);
             goto end;
         }    
         
@@ -33,13 +38,20 @@
            unset($sql); 
            SalvaError('orden_fact.php', "No Content", "No hay reserva para el pedido ".$pedido, $dbcon);
            goto end;
-       }    
-       
-       $json_proc = str_ireplace("<", "{", $_POST["json"]);
-       $json_proc = str_ireplace(">", "}", $json_proc);
-       $json_proc = str_ireplace("'", "", $json_proc);
-       $json_proc = str_ireplace("?", "\"", $json_proc);
-
+       }
+       /*
+       $sql = $dbcon->prepare("select orden from reserva_enc where pedido='".$pedido."'");
+       $sql->execute();
+       $orden = $sql->fetch();
+       if ($orden["orden"] == 1){ 
+            header('HTTP/1.1 409');
+            echo json_encode(array('code' => '409', 'message'=>'Duplicado', 'detail' => 'Ya existe una orden para el pedido '.$pedido));
+            $respuesta = "Ya existe orden del pedido ".$pedido;
+            unset($sql); 
+            SalvaError('orden_fact.php', "Duplicado", "Ya existe una orden para el pedido ".$pedido, $dbcon);
+            goto end;
+        }    
+        /** */
        $info = json_decode($json_proc, true);
        
        $errormsg = "";
@@ -111,39 +123,45 @@
            goto end;
        }
        /**/
-
-       /**Agrega Log */
        
-       $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
-       $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
-       $sqlt = $dbcon->prepare($sqlinsert); 
-       $sqlt->bindParam(':json', $json_proc);
-       $sqlt->execute();
+       /**Agrega Log */
+       /*
+    //    $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
+    //    $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
+    //    $sqlt = $dbcon->prepare($sqlinsert); 
+    //    $sqlt->bindParam(':json', $json_proc);
+    //    $sqlt->execute();
        /**/
        
        $sucursal = ObtDato($dbcon, "SELECT cia_des FROM `reserva_enc` WHERE pedido='".$pedido."' LIMIT 1;");
        
-       $direccion = str_ireplace("'","",$info[0]["DIRECCION"]);
+       $direccion = acentos(str_ireplace("'","",$info[0]["DIRECCION"]));
 
        $observaciones = 'PED:'.$pedido.' ';
-       $observaciones .= str_ireplace("'","",$info[0]["OBSERVACIONES"]);
+       $observaciones .= acentos(str_ireplace("'","",$info[0]["OBSERVACIONES"]));
+
+       $tipoid = '';
+       if($info[0]["TIPOID"]!='') $tipoid = '0'.$info[0]["TIPOID"];
        
+        $cedula = str_replace("-","",$info[0]["CEDULA"]);
+        $cedula = str_replace(" ","",$cedula);
        /*
        $sqlinsert = "INSERT INTO `ordenes_enc` (`skey`, `pedido`, `cedula`, `nombre`, `sucursal`, `mediopago`, `tipoid`, `codigocliente`, `correo`, `telefono`, `direccion`, `observaciones`, `placa`, `marca`, `modelo`, `anno`, `pago`, `fc`, clase, tipofe, COIV004) VALUES ";
-       $sqlinsert .= "( '".$key."', '".$pedido."', '".$info[0]["CEDULA"]."', '".$info[0]["NOMBRE"]."', '".$info[0]["SUCURSAL"]."', '".$info[0]["MEDIOPAGO"]."', '".$info[0]["TIPOID"]."', '".$info[0]["CODIGOCLIENTE"]."', '".$info[0]["EMAIL"]."', '".$info[0]["TELEFONO"]."'";
+        $sqlinsert .= "( '".$key."', '".$pedido."', '".$cedula."', '". strtoupper(acentos($info[0]["NOMBRE"]))."', '".$sucursal."', '".$info[0]["MEDIOPAGO"]."', '".$tipoid."', '".$info[0]["CODIGOCLIENTE"]."', '".$info[0]["EMAIL"]."', '".$info[0]["TELEFONO"]."'";
        $sqlinsert .= ", :direccion, :observaciones, '".$info[0]["PLACA"]."', '".$info[0]["MARCA"]."', '".$info[0]["MODELO"]."', '".$info[0]["ANNO"]."', '".$info[0]["PAGO"]."',NOW(),'".$info[0]["CLASE"]."', '".$info[0]["TIPO"]."', '".$info[0]["COIV004"]."');";
-       /**/
        
-       $sqlinsert = "INSERT INTO `ordenes_enc` (`skey`, `pedido`, `cedula`, `nombre`, `sucursal`, `mediopago`, `tipoid`, `codigocliente`, `correo`, `telefono`, `direccion`, `observaciones`, `placa`, `marca`, `modelo`, `anno`, `pago`, `fc`, clase, tipofe, COIV004) VALUES ";
-       $sqlinsert .= "( '".$key."', '".$pedido."', '".$info[0]["CEDULA"]."', '".$info[0]["NOMBRE"]."', '".$sucursal."', '".$info[0]["MEDIOPAGO"]."', '".$info[0]["TIPOID"]."', '".$info[0]["CODIGOCLIENTE"]."', '".$info[0]["EMAIL"]."', '".$info[0]["TELEFONO"]."'";
-       $sqlinsert .= ", :direccion, :observaciones, '".$info[0]["PLACA"]."', '".$info[0]["MARCA"]."', '".$info[0]["MODELO"]."', '".$info[0]["ANNO"]."', '".$info[0]["PAGO"]."',NOW(),'".$info[0]["CLASE"]."', '".$info[0]["TIPO"]."', '".$info[0]["COIV004"]."');";
-       /**/
        $sqlt = $dbcon->prepare($sqlinsert); 
        $sqlt->bindParam(':direccion', $direccion);
        $sqlt->bindParam(':observaciones', $observaciones);
        $sqlt->execute();
+
+       $Update = "UPDATE `reserva_enc` set orden=1 where pedido='".$pedido."';";
        
+       $sqlt = $dbcon->prepare($Update); 
+       $sqlt->execute();
+       /** */
        
+       /*
        $coma = "";
        $sqlinsert = "INSERT INTO `ordenes_det`(`pedido`, `codigo`, `descripcion`, `cantidad`, `precio`, `porcdescu`, `iva`)values";
        foreach($info[0]["LINEAS"] as $inf){
@@ -155,9 +173,21 @@
        $sqlt->execute();
        /**/
        
+       //enviaCorreo('','alvaro.hernandez@laguaca.cr','','','Pedifo '.$pedido, '', '<h2>Orden de facturación</h2><p>#'.$pedido.'</p><p>'.$sqlinsert.'</p>');
        //envia orden para realizar la factura - crea registros en prefawms
-       $data = "?pedido=".$pedido."&test=".$dirpruebas;//."&cia_res=".$row["cia_res"];
-        $apiUrl = 'http://'.$ip_apache_harbour.'/ws/web_orden_facturacion.prg'.$data; //llama webservice de orden de facturar
+       $pendient = "0";
+       $referencia = ObtDato($dbcon, "SELECT referencia FROM `reserva_enc` WHERE pedido='".$pedido."' LIMIT 1;");
+       //echo "Refe: ".$referencia;
+       if($referencia == '') {
+        //si no hay referencia es porque no hubo pago, envia a pendientes
+        $dirpruebas = 1;
+        $pendient = "1";
+        //echo "Pruebas: ".$dirpruebas;
+        //goto end;
+       }
+       /*
+       $data = "?pedido=".$pedido."&test=".$dirpruebas."&pendient=".$pendient;
+        $apiUrl = 'http://'.$ip_apache_harbour.'/ws/web_orden_facturacion2.prg'.$data; //llama webservice de orden de facturar
        
         $curl = curl_init($apiUrl);
         curl_setopt($curl, CURLOPT_ENCODING,"");
@@ -165,23 +195,23 @@
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
         $json = curl_exec($curl);
         $info = json_decode($json, true);
-        
+        //echo $json;
         if($info[0]["code"] != '200'){                       //si se presenta error
-               header('HTTP/1.1 500 Internal Server Error');
-               echo $json;
-               $respuesta = "500";
-               SalvaError('orden_fact.php', "Internal Server Error", $json, $dbcon);
-               goto end;
-           }
-       
-       /*select para recorrer las sucursales donde se reservo inventario*/
+            header('HTTP/1.1 500 Internal Server Error');
+            echo $json;
+            $respuesta = "500";
+            SalvaError('web_orden_facturacion.prg', "Internal Server Error", $json, $dbcon);
+            goto end;
+        }
+       /** */
+       //select para recorrer las sucursales donde se reservo inventario
        $sql = "select distinct cia_res from reserva_det where pedido='".$pedido."'";  
        
         foreach ($dbcon->query($sql) as $row) { 
             
            $data = "?pedido=".$pedido."&cia_res=".$row["cia_res"]."&test=".$dirpruebas;
-            $apiUrl = 'http://'.$ip_apache_harbour.'/ws/web_orden_fact.prg'.$data; //llama webservice de orden de facturar
-           //echo $apiUrl;
+            $apiUrl = 'http://'.$ip_apache_harbour.'/ws/web_orden_fact2.prg'.$data; //llama webservice de orden de facturar
+            //echo $apiUrl;
            
             $curl = curl_init($apiUrl);
             curl_setopt($curl, CURLOPT_ENCODING,"");
@@ -189,34 +219,35 @@
             curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
             $json = curl_exec($curl);
             $info = json_decode($json, true);
-            //echo $json;
+            echo $json;
             
             
-           if($info[0]["code"] != '200'){                       //si se presenta error
+           if($info[0]["code"] != '200'){ //si se presenta error
                header('HTTP/1.1 500 Internal Server Error');
                echo $json;
                $respuesta = "500";
-               SalvaError('orden_fact.php', "Internal Server Error", $json, $dbcon);
+               SalvaError('web_orden_fact.prg', "Internal Server Error", $json, $dbcon);
                goto end;
            }else{
-               
-               
+                $sql = "update reserva_det set alium = '".$info[0]["alium"]."', impresion='".$info[0]["impresion"]."' where pedido = '".$pedido."' and cia_res = '".$row["cia_res"]."'";               
+                $sqlt = $dbcon->prepare($sql);
+                $sqlt->execute();
            }
            /**/
         }
-        
+        /*
         $sqlupd = "update reserva_enc set estado = 'PR' where pedido = '".$pedido."'";
         $sqlt = $dbcon->prepare($sqlupd); 
          $sqlt->execute();
-       
+       /** */
         header('HTTP/1.1 200 OK');
         //echo "[".json_encode(array('code' => '200', 'pedido' =>  $pedido))."]";
        echo json_encode(array('code' => '200', 'pedido' =>  $pedido));
         unset($sql); 
        $respuesta = "200";
-       
+       /** */
        //envia correo
-       
+       /*
         $data = "?pedido=".$pedido;
         $apiUrl = 'http://localhost/wsecom/seguimiento1.php'.$data; //
         $curl = curl_init($apiUrl);

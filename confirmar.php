@@ -14,7 +14,7 @@ $sqlbase="update reserva_enc set estado = 'CO'
 , terminal = :terminal00
 where pedido = :pedido";
 
-$dbcon = connect($db);
+//$dbcon = connect($db);
 
 $idioma = $dbcon->prepare("SET lc_time_names = 'es_ES';");
 $idioma->execute();
@@ -34,8 +34,8 @@ $sql->bindParam(':terminal00', $terminal);
     } catch(Exception $e) {
         header('HTTP/1.1 500 Internal Server Error');
         echo json_encode(array('code'=>'500', 'message'=>$e->getMessage()));
-        unset($sql); unset($dbcon);
-        exit();
+        unset($sql);
+        goto continuar;
     }
 	
 	
@@ -43,8 +43,8 @@ $sql->bindParam(':terminal00', $terminal);
 
     echo '[{ "code": "200","pedido": "'.$pedido.'" }]';
 
-    unset($sql); unset($dbcon);
-    exit();
+    unset($sql);
 	
+    continuar:
 
 ?>

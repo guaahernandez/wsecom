@@ -1,6 +1,5 @@
 <?php
 
-
 try{
     
     $data = "?pedido=".$pedido."&test=".$dirpruebas;

@@ -10,11 +10,11 @@ $fecha = str_replace('%20', ' ', $fecha);
 $fecha = str_replace('%22', '', $fecha);
 $fecha = date("Y-m-d H:i:s", strtotime($fecha));
 
-if($key<>'tester2024'){
+//if($key<>'tester2024'){
     $s = "insert into consumows_log(metodo, pagin, canti, fecha) values ('mma_n5',$saltar, $tam_pag, '$fecha')";
     $sql = $dbcon->prepare($s);
     $sql->execute();
-}
+//}
 
 $st = "create temporary table tmma SELECT t.`marca`, t.`MODEL` modelo, t.`YEAR` anno, t.`motor` motor, t.`descrip` descripcion, t.`familia` 
 FROM `mma_v2` t

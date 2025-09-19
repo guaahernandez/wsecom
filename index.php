@@ -16,6 +16,7 @@ array_push($keys, 'cd3dc8b6cffb41e4163dcbd857ca87da');//SPIDER
 array_push($keys, '6d7ee0d995ce1a025ca92ea235db6853');//BOT2023
 array_push($keys, 'abeca24bb5ade915abe625d4b5ecd59f');//APPro
 array_push($keys, 'APPro2024*');//APPro
+array_push($keys, 'f48de3c3e4446ea6ee5ff8512e06e4d3');//bigshotapps.com
 
 $autoanula = 0;
 
@@ -56,6 +57,10 @@ if(in_array($key, $keys)){
     $codtrans = 0;
     $codtrans = isset($_POST['codtrans']) ? ($_POST['codtrans']) : 0;
     if($codtrans==0) $codtrans = isset($_GET['codtrans'])? $_GET['codtrans'] : 0; //'' es por defecto
+
+    $compa = 1;
+    $compa = isset($_POST['compa']) ? ($_POST['compa']) : 1;
+    if($compa==0) $compa = isset($_GET['compa'])? $_GET['compa'] : 1; //'' es por defecto
     //echo $codtrans;
 
     $saltar = isset($_POST['saltar']) ? $_POST['saltar'] : 0;
@@ -67,6 +72,7 @@ if(in_array($key, $keys)){
     $marca = isset($_POST['marca']) ? ($_POST['marca']) : '';
     $codigos = isset($_POST['codigos']) ? ($_POST['codigos']) : '';
     $codigo = isset($_POST['codigo']) ? ($_POST['codigo']) : '';
+    $codcliente = isset($_POST['codcliente']) ? ($_POST['codcliente']) : '';
     $fecha = isset($_POST['fecha']) ? ($_POST['fecha']) : '';
     $pedido = isset($_POST['pedido']) ? ($_POST['pedido']) : '';
     $status = isset($_POST['status']) ? ($_POST['status']) : '';
@@ -98,14 +104,16 @@ if(in_array($key, $keys)){
     $excep = (isset($_POST['excep'])) ? $_POST['excep'] : "";
     $consulta = (isset($_POST['consulta'])) ? $_POST['consulta'] : "0";//0=todo, 1=stock y precio, 2=otros, default=0
     
-    
+    $dbcon = connect($db);
+    Ejecutar($dbcon, "INSERT INTO procesos_log (proceso, fini, respuesta) values('".$pagin."', NOW(),'410')");   //inserta proceso actual
+    $pidlog = ObtDato($dbcon, "SELECT last_insert_id();");                                     //consulta pid de proceso creado
+
     $respuesta = "410";
     
-    //if(strpos(' verificar codigos anula_reserva reservar verificardet orden_fact', $pagin) > 0){
     try{
-        if(strpos(' filas_entreg_add t_verific_stock verificar codigos anula_reserva reservar verificardet orden_fact app_anulaboleta app_creaboleta ws_dp app_cxcbarra reclip t_erp_taller t_taller_erp ', $pagin) > 0){
+        if(strpos(' erp_prestamo anula_reserva_v2 reservar_v2 gcmedidas erp_imp_directa erp_pendiente_del erp_pendiente t_pedido ob_puntos filas_entrega_add t_verific_stock verificar codigos anula_reserva reservar verificardet orden_fact app_anulaboleta app_creaboleta ws_dp app_cxcbarra reclip t_erp_taller t_taller_erp ', $pagin) > 0){
             //include('conn.php');
-            $dbcon = connect($db);
+            
 
             /**elimina la cola de procesos viejos */
             Ejecutar($dbcon, "DELETE FROM procesos WHERE fini < DATE_SUB(NOW(), INTERVAL 3 DAY);");
@@ -119,18 +127,12 @@ if(in_array($key, $keys)){
             if($pro > 1) $num = 0;      //si hay procesos activos pone los segundos en 0
 
             while ($num < 60){          //se ejecuta mientras no se acaben los segundos
-                /*                        //consulta si el proceso actual ya es el que sigue
-                if (ObtDato($dbcon, "SELECT MIN(pid) FROM procesos WHERE estado='1' AND fini > DATE_SUB(NOW(), INTERVAL 60 SECOND)") == $pid){
-                    $num = 60;          //termina el proceso
-                }else{
-                    usleep(1000000);    //pausa de un segundo
-                    $num += 1;	        //incrementa el contador de segundos 
-                }*/
 
                 $sqlt = $dbcon->prepare("LOCK TABLES procesos_inst i read, procesos p write;"); //bloquea la tabla 
                 $sqlt->execute();                
 
-                //consulta si hay alguna instancia disponible
+                //consulta si hay alguna instancia disponible, que no se uso en los ultimos 60 segundos
+                //si no hay instancia disponible, espera 1 segundo y vuelve a consultar
                 $sqlins = "SELECT CONCAT(i.`id`, '|',i.`direccion`) FROM `procesos_inst` i
                 LEFT JOIN `procesos` p ON p.`instancia`=i.`id` AND p.`estado`=1 AND fini > DATE_SUB(NOW(), INTERVAL 60 SECOND)
                 WHERE i.`estado`=1 AND p.`instancia` IS NULL ORDER BY i.`id` LIMIT 1";
@@ -146,7 +148,7 @@ if(in_array($key, $keys)){
                     usleep(1000000);    //pausa de un segundo
                     $num += 1;	        //incrementa el contador de segundos 
                 }
-                $sqlt = $dbcon->prepare("UNLOCK TABLES;");
+                $sqlt = $dbcon->prepare("UNLOCK TABLES;");//Desbloquea la tabla
                 $sqlt->execute();
             } 
         }
@@ -155,9 +157,28 @@ if(in_array($key, $keys)){
         echo "[".json_encode(array('Caught exception: ',  $e->getMessage(), "\n"=>'500'))."]";
     }
     /**/
+    $tipojson = "";
     switch ($pagin){
-        case "filas_entreg_add":
+        case "gcmedidas":
+            include("ERP/gcmedidas.php");
+            break;
+        case "filas_entrega_add":
             include('filas/filas_entrega_add.php');
+            break;
+        case "erp_prestamo":
+            $tipojson = "prestamo";
+            include('ERP/erp_pendiente.php');
+            break;
+        case "erp_pendiente":
+            $tipojson = "pendiente";
+            include('ERP/erp_pendiente.php');
+            break;
+        case "erp_imp_directa":
+            $tipojson = "imp_directa";
+            include('ERP/erp_pendiente.php');
+            break;
+        case "erp_pendiente_del":
+            include('ERP/erp_pendiente_del.php');
             break;
         case "relaciones":
             include('relacionesN5.php');
@@ -261,8 +282,14 @@ if(in_array($key, $keys)){
         case "reservar": 
             include('reservar.php');
             break;
+        case "reservar_v2": 
+            include('reservar_v2.php');
+            break;
         case "anula_reserva": 
             include('anula_reserva.php');
+            break;
+        case "anula_reserva_v2": 
+            include('anula_reserva_v2.php');
             break;
         case "orden_fact": 
             include('orden_fact.php');
@@ -316,8 +343,8 @@ if(in_array($key, $keys)){
         case "ws_dp":
             include('ws_dp.php');
             break;
-        case "descuentos":
-            include('descuentos.php');
+        case "ob_puntos":
+            include('ws_puntos.php');
             break;
         case "descuentos_def":
             include('descuentos_def.php');
@@ -328,19 +355,35 @@ if(in_array($key, $keys)){
         case "descuentos3":
             include('descuentos3.php');
             break;
+        case "descuento":
+            include('descuentos3.php');
+            break;
+        case "garantias":
+            include('garantias.php');
+            break;
+        case "sendsms":
+            include('sendsms.php');
+            break;
         default:
             header('HTTP/1.1 405 Method Not Allowed');
             echo json_encode(array('code' => '405', 'message'=>'Method Not Allowed'));
     }
-    //finalizado el proceso en cola lo quita para que continue el proximo
+    //finalizado el proceso en cola, lo quita para que continue el proximo
     if($pid > 0) {
         //Ejecutar($dbcon, "UPDATE procesos SET estado='0', ffin=NOW(), respuesta='".$respuesta."' WHERE pid=".$pid."");
         $sql = $dbcon->prepare("UPDATE procesos SET estado='0', ffin=NOW(), respuesta=:RESPUESTA WHERE pid=:PID");
         $sql->bindValue(':RESPUESTA', $respuesta);
         $sql->bindValue(':PID', $pid);
-        $sql->execute();
-        unset($dbcon);
+        $sql->execute();        
     }
+
+    $sqll = $dbcon->prepare("UPDATE procesos_log SET estado='0', ffin=NOW(), respuesta=:RESPUESTA WHERE pid=:PID");
+        $sqll->bindValue(':RESPUESTA', $respuesta);
+        $sqll->bindValue(':PID', $pidlog);
+        $sqll->execute();
+
+    unset($dbcon);
+
 }else{
     header('HTTP/1.1 405 Not Allowed');
     echo json_encode(array('Error de licenciamiento'=>'Key no valido - key: '.$key));

@@ -27,7 +27,7 @@
         $pedido = $datos['pedido'];
         $nombre = $datos['nombre'];
         $destin = $datos['destino'];
-        $correo = $datos['correo'];
+        $correo = "alhcastro@gmail.com";// $datos['correo'];
         $html = $datos['html'];
         $detalle = $datos['detalle'];
         

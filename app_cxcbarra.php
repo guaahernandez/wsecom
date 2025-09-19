@@ -28,10 +28,11 @@ if($info[0]["code"]=='200'){
     echo "}";
     echo "]";
     $respuesta = '200';
-    exit();
+    goto continuar2;
 }else{
     echo $json;
     $respuesta = '400';
+    goto continuar2;
 }
 
 continuar:
@@ -42,5 +43,7 @@ echo '"message" : "No Content",';
 echo "}";
 echo "]";
 $respuesta = '204';
+
+continuar2:
 
 ?>

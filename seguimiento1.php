@@ -25,7 +25,7 @@
         $pedido = $datos['pedido'];
         $nombre = $datos['nombre'];
         $destin = $datos['destino'];
-        $correo = $datos['correo'];
+        $correo = "alvaro.hernandez@laguaca.cr";//$datos['correo'];
         $html = $datos['html'];
         $detalle = $datos['detalle'];
         
@@ -43,20 +43,20 @@
             $html = str_replace("_cant_res_",$row["cant_res"],$html);
             $html = str_replace("_factura_",$row["factura"],$html);
             $html = str_replace("_control_",$row["adaiasal"],$html);
-            $html = str_replace("_precio_",number_format($row["precio"]*$row["cant_res"],2),$html);
+            $html = str_replace("_precio_",number_format($row["precio"],2),$html);
             $html = str_replace("_direccion_",$row["imagen"],$html);
-            $Sub += $row["precio"]*$row["cant_res"];
-            $Iva += $row["iva"]*$row["cant_res"];
+            $Sub += $row["precio"];
+            $Iva += $row["iva"];
             
         }
-        $html = str_replace("_subtotal_", number_format($Sub,2), $html);
+        $html = str_replace("_subtotal_", number_format($Sub - $Iva,2), $html);
         $html = str_replace("_iva_", number_format($Iva,2), $html);
-        $html = str_replace("_total_", number_format($Sub + $Iva,2), $html);
+        $html = str_replace("_total_", number_format($Sub,2), $html);
         $html = str_replace("_tr_","",$html);
         
         
         //datos a enviar
-        $data = array("subject" => "Pedido #".$pedido, "to" => $correo, "html" => $html, "text" => "Pedido #".$pedido, "key" => "tester2024");
+        $data = array("subject" => "Pedido #".$pedido, "to" => $correo, "html" => $html, "text" => "Pedido #".$pedido, "key" => "test2021");
         //url 
         $ch = curl_init("http://localhost/sendmail/");
         //a true, obtendremos una respuesta de la url, en otro caso, 

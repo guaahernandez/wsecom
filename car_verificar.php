@@ -4,8 +4,9 @@
     //$codigos = $_POST["codigos"];
     //datos a enviar
     //echo $codigos;
-    $data = "?cia=00&codigos=".$codigos."&test=".$dirpruebas;
-
+    $data = "?cia=00&codigos=".$codigo."&test=".$dirpruebas."&ciapedir=TL";
+    //echo $data;
+    
     //url contra la que atacamos
     $ch = curl_init("http://".$ip_apache_harbour."/ws/ws_verificar_inv_tot2.prg".$data);
     //a true, obtendremos una respuesta de la url, en otro caso, 
@@ -23,6 +24,5 @@
 	echo $json;
     $respuesta = "200";
 
-//echo "http://".$ip_apache_harbour."/ws/ws_verificar_inv_tot2.prg".$data;
 /**/
 ?>

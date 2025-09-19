@@ -6,7 +6,7 @@
    //try{
        
        /*Verificar si hay inventario*/
-       $vdata = "?cia=00&codigos=".$codigos."&test=".$dirpruebas; 
+       $vdata = "?cia=00&codigos=".$codigos."&test=".$dirpruebas."&ciapedir=TL"; 
        //echo $vdata;   
         $vch = curl_init("http://".$ip_apache_harbour."/ws/ws_verificar_inv_tot2.prg".$vdata);    
         curl_setopt($vch, CURLOPT_RETURNTRANSFER, true);    
@@ -36,11 +36,11 @@
            $d_codigos = explode("|", $_POST["codigos"]);
            //echo $_POST["codigos"];
 
-           $sqlinsert = "insert into reserva_enc (pedido, cia_des, codigo, cant_ped, estado, fc)values";
+           $sqlinsert = "insert into reserva_enc (pedido, cia_des, codigo, cant_ped, estado, fc, rprecio)values";
            $coma = "";
            foreach($d_codigos as $cod){
                $codigo = explode(":", $cod);
-               $sqlinsert .= $coma."('".$conse."','".$_POST["cia"]."','".$codigo[0]."', ".$codigo[1].", 'PE', NOW())";
+               $sqlinsert .= $coma."('".$conse."','".$_POST["cia"]."','".$codigo[0]."', ".$codigo[1].", 'PE', NOW(),".$codigo[2].")";
                $coma=", ";
                //echo " codigo: ".$codigo[0]. " stock: ".$codigo[1] ;
            }
@@ -62,13 +62,13 @@
            //echo $codigos;
            if($info[0]["code"] == '200'){
                 $noimp = "1";
-                $nuevos = 1;
+                $compa = 1;
                 include('descuentos3.php');
 
                $sql_lc = $dbcon->prepare("SET lc_time_names = 'es_ES';");
                $sql_lc->execute();
                
-               $sql = 'SELECT CONCAT(\'"fec_larga" : "\',IFNULL(llegada(o.`cia_des`, o.`fc`, o.`pedido`),\'Entrega inmediata\'),\'", "dias" : "\',
+               $sql = 'SELECT CONCAT(\'"fec_larga" : "\',IFNULL(llegada5(o.`cia_des`, o.`fc`, o.`pedido`),\'Entrega inmediata\'),\'", "dias" : "\',
                 IFNULL(llegada2(o.`cia_des`, o.`fc`, o.`pedido`),0),\'", "fec_corta" : "\',
                 DATE_FORMAT(DATE_ADD(o.fc, INTERVAL IFNULL(llegada2(o.`cia_des`, o.`fc`, o.`pedido`),0)*24 HOUR),\'%Y-%m-%d\'),\'"\')llegadafecha 
                 FROM reserva_enc o WHERE o.`pedido`=\''.$info[0]["pedido"].'\';';
@@ -80,17 +80,39 @@
                $coma="";
                foreach ($d1 as $d2) {
                 $d = explode(':', $d2);
-                echo $coma.'{"SKU" : "'.$d[0].'", "DESCUENTO" : '.$d[1].', "PRECIO" : '.$d["2"].'}';
+
+                $sql = "select round(i.`inv_preciodetalle`*(i.`inv_iva`/100+1),0)PRECIO_UNITARIO, IFNULL(d.`PrecioEspecial`,0)PRECIO_OFERTA_UNITARIO, IFNULL(d.`nombre`,'') TIPO_OFERTA from `inventario` i 
+                left join `v_descxlista` d on d.`codigo`=i.`inv_codigo`
+                where i.`compa`=1 and i.`inv_codigo` = '".$d[0]."';";
+                $sqlE = $dbcon->prepare($sql);
+                $sqlE->execute();
+                $infoE = $sqlE->fetchAll(PDO::FETCH_ASSOC);
+                //Comentado para que no aplique el descuento - 28/01/2025
+                echo $coma.'{"SKU" : "'.$d[0].'", "DESCUENTO" : '.$d[1].', "PRECIO" : '.$d["2"];
+                echo ',"PRECIO_UNITARIO" : '.$infoE[0]["PRECIO_UNITARIO"];
+                echo ',"PRECIO_OFERTA_UNITARIO" : '.$infoE[0]["PRECIO_OFERTA_UNITARIO"];
+                if($infoE[0]["PRECIO_OFERTA_UNITARIO"]==$infoE[0]["PRECIO_UNITARIO"]){
+                    $infoE[0]["TIPO_OFERTA"] = '0';
+                }
+                echo ',"TIPO_OFERTA" : "'.$infoE[0]["TIPO_OFERTA"].'"';
+                echo '}';
+                
+                
+                //echo $coma.'{"SKU" : "'.$d[0].'", "DESCUENTO" : 0, "PRECIO" : 0 }';
                 $coma=", ";
                }
                echo ']}]';
+
+               //enviaCorreo('','alvaro.hernandez@laguaca.cr','','','Reserva '.$info[0]["pedido"], '', '<h2>Reserva Nueva</h2><p>#'.$info[0]["pedido"].'</p><p>'.$sqlinsert.'</p>');
                
                //guarda el porcentaje de descuento aplicado
                if($aplicagen!=''){
                 foreach (explode('|', $aplicagen) as $apl) {//recorre los codigos para buscar descuentos en lista 
                     $c = explode(":", $apl);
-                    Ejecutar($dbcon,"UPDATE reserva_enc SET descuento = $c[2] where pedido = '$conse' and codigo = '$c[0]';");
-                    //echo "UPDATE reserva_enc SET descuento = $c[2] where pedido = '$conse' and codigo = '$c[0]';";
+                    //Comentado para que no aplique el descuento - 28/01/2025
+                    Ejecutar($dbcon,"UPDATE reserva_enc SET descuento = $c[1] where pedido = '$conse' and codigo = '$c[0]';");
+                    //Agregar el descuento en 0 por el momento - 28/01/2025
+                    //Ejecutar($dbcon,"UPDATE reserva_enc SET descuento = 0 where pedido = '$conse' and codigo = '$c[0]';");
                 }
                 }
                $respuesta = "200";

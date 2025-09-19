@@ -15,8 +15,9 @@ if(ObtDato($dbcon, "SELECT COUNT(0) FROM app_guacaclub.`wsbloqueado` WHERE id_or
 $id_tmp = ObtDato($dbcon, "SELECT IFNULL(MAX(id_org),'') FROM app_guacaclub.`wsbloqueado` WHERE id_aut = '$dpi' and activo=1;");
 if($id_tmp!='') $dpi = $id_tmp;
 
+//
 //busca el codigo de cliente y el nombre
-$sqlc = $dbcon->prepare("SELECT clien01, nombr01 FROM app_guacaclub.wsdp_total where cedula=$dpi and statu01!='I' and promo01='true';"); //obtiene el consecutivo
+$sqlc = $dbcon->prepare("SELECT clien01, nombr01 FROM app_guacaclub.wsdp_total where (cedula=$dpi or clien01=$dpi) and statu01!='I' and promo01='true';"); //obtiene el consecutivo
 $sqlc->execute();
 if($sqlc->rowCount()>0){
     //Obtiene el consecutivo de la siguiente boleta

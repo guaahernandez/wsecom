@@ -12,7 +12,8 @@
         $info = json_decode($json, true);
        //echo $info["code"];
        if($info["code"] == '200'){           
-            echo $json;           
+            echo $json;   
+            $respuesta = "200";        
        }else{
            
            header('HTTP/1.1 500 Internal Server Error');
