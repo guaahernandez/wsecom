@@ -12,7 +12,7 @@ try{
     $json = curl_exec($curl);
     $info = json_decode($json, true);
 
-    //echo "info: ".$json;
+    echo "info: ".$json;
     
     if($info[0]["code"] == '200'){
         $sqlupdate = "update reserva_enc set estado = 'AN', FA=NOW() WHERE pedido='".$pedido."'";

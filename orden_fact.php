@@ -6,12 +6,12 @@
        $json_proc = str_ireplace("'", "", $json_proc);
        $json_proc = str_ireplace("?", "\"", $json_proc);
 
-       $dirpruebas = isset($_POST['test']) ? $_POST['test'] : "0";
-         if($dirpruebas=="0") $dirpruebas = isset($_GET['test']) ? $_GET['test'] : "0";
+        $dirpruebas = getRequestParam('test', '0');
 
+        //echo "Json: ".$json_proc;
        //$json_proc = acentos($json_proc);
        /**Agrega Log_2*/
-       /* 
+       
        $sqlinsert = "insert into ordenes_log_2 (skey, pedido, json, fc)values ";
        $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
        $sqlt = $dbcon->prepare($sqlinsert); 
@@ -39,7 +39,7 @@
            SalvaError('orden_fact.php', "No Content", "No hay reserva para el pedido ".$pedido, $dbcon);
            goto end;
        }
-       /*
+       
        $sql = $dbcon->prepare("select orden from reserva_enc where pedido='".$pedido."'");
        $sql->execute();
        $orden = $sql->fetch();
@@ -93,6 +93,9 @@
            goto end;
        }
        /**/
+
+        $actividad = (isset($info[0]["ACTIVIDAD"]) ? $info[0]["ACTIVIDAD"] : (isset($info[0]["actividad"]) ? $info[0]["actividad"] : ""));
+        $canalpago = (isset($info[0]["CANALPAGO"]) ? $info[0]["CANALPAGO"] : (isset($info[0]["canalpago"]) ? $info[0]["canalpago"] : ""));
        
        $errormsg = "";
        if($info[0]["NOMBRE"]=='') $errormsg .= "-NOMBRE ";
@@ -125,30 +128,34 @@
        /**/
        
        /**Agrega Log */
-       /*
-    //    $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
-    //    $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
-    //    $sqlt = $dbcon->prepare($sqlinsert); 
-    //    $sqlt->bindParam(':json', $json_proc);
-    //    $sqlt->execute();
-       /**/
        
+       $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
+       $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
+       $sqlt = $dbcon->prepare($sqlinsert); 
+       $sqlt->bindParam(':json', $json_proc);
+       $sqlt->execute();
+       /**/
+         //inserta encabezado de la orden
        $sucursal = ObtDato($dbcon, "SELECT cia_des FROM `reserva_enc` WHERE pedido='".$pedido."' LIMIT 1;");
        
        $direccion = acentos(str_ireplace("'","",$info[0]["DIRECCION"]));
+       $direccion = iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $direccion);
 
        $observaciones = 'PED:'.$pedido.' ';
        $observaciones .= acentos(str_ireplace("'","",$info[0]["OBSERVACIONES"]));
 
        $tipoid = '';
+       
+       
+
        if($info[0]["TIPOID"]!='') $tipoid = '0'.$info[0]["TIPOID"];
        
         $cedula = str_replace("-","",$info[0]["CEDULA"]);
         $cedula = str_replace(" ","",$cedula);
-       /*
-       $sqlinsert = "INSERT INTO `ordenes_enc` (`skey`, `pedido`, `cedula`, `nombre`, `sucursal`, `mediopago`, `tipoid`, `codigocliente`, `correo`, `telefono`, `direccion`, `observaciones`, `placa`, `marca`, `modelo`, `anno`, `pago`, `fc`, clase, tipofe, COIV004) VALUES ";
+       
+       $sqlinsert = "INSERT INTO `ordenes_enc` (`skey`, `pedido`, `cedula`, `nombre`, `sucursal`, `mediopago`, `tipoid`, `codigocliente`, `correo`, `telefono`, `direccion`, `observaciones`, `placa`, `marca`, `modelo`, `anno`, `pago`, `fc`, clase, tipofe, COIV004, actividad, canalpago) VALUES ";
         $sqlinsert .= "( '".$key."', '".$pedido."', '".$cedula."', '". strtoupper(acentos($info[0]["NOMBRE"]))."', '".$sucursal."', '".$info[0]["MEDIOPAGO"]."', '".$tipoid."', '".$info[0]["CODIGOCLIENTE"]."', '".$info[0]["EMAIL"]."', '".$info[0]["TELEFONO"]."'";
-       $sqlinsert .= ", :direccion, :observaciones, '".$info[0]["PLACA"]."', '".$info[0]["MARCA"]."', '".$info[0]["MODELO"]."', '".$info[0]["ANNO"]."', '".$info[0]["PAGO"]."',NOW(),'".$info[0]["CLASE"]."', '".$info[0]["TIPO"]."', '".$info[0]["COIV004"]."');";
+       $sqlinsert .= ", :direccion, :observaciones, '".$info[0]["PLACA"]."', '".$info[0]["MARCA"]."', '".$info[0]["MODELO"]."', '".$info[0]["ANNO"]."', '".$info[0]["PAGO"]."',NOW(),'".$info[0]["CLASE"]."', '".$info[0]["TIPO"]."', '".$info[0]["COIV004"]."', '".$actividad."', '".$canalpago."');";
        
        $sqlt = $dbcon->prepare($sqlinsert); 
        $sqlt->bindParam(':direccion', $direccion);
@@ -161,7 +168,7 @@
        $sqlt->execute();
        /** */
        
-       /*
+         //inserta detalle de la orden
        $coma = "";
        $sqlinsert = "INSERT INTO `ordenes_det`(`pedido`, `codigo`, `descripcion`, `cantidad`, `precio`, `porcdescu`, `iva`)values";
        foreach($info[0]["LINEAS"] as $inf){
@@ -176,18 +183,18 @@
        //enviaCorreo('','alvaro.hernandez@laguaca.cr','','','Pedifo '.$pedido, '', '<h2>Orden de facturación</h2><p>#'.$pedido.'</p><p>'.$sqlinsert.'</p>');
        //envia orden para realizar la factura - crea registros en prefawms
        $pendient = "0";
-       $referencia = ObtDato($dbcon, "SELECT referencia FROM `reserva_enc` WHERE pedido='".$pedido."' LIMIT 1;");
-       //echo "Refe: ".$referencia;
-       if($referencia == '') {
+       //echo "Canal de pago: ".$canalpago;
+       if(strtolower($canalpago) == 'cajas') {
         //si no hay referencia es porque no hubo pago, envia a pendientes
-        $dirpruebas = 1;
+        $dirpruebas = 0;
         $pendient = "1";
         //echo "Pruebas: ".$dirpruebas;
         //goto end;
        }
-       /*
+       
        $data = "?pedido=".$pedido."&test=".$dirpruebas."&pendient=".$pendient;
         $apiUrl = 'http://'.$ip_apache_harbour.'/ws/web_orden_facturacion2.prg'.$data; //llama webservice de orden de facturar
+       // echo $apiUrl;
        
         $curl = curl_init($apiUrl);
         curl_setopt($curl, CURLOPT_ENCODING,"");
@@ -219,7 +226,7 @@
             curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
             $json = curl_exec($curl);
             $info = json_decode($json, true);
-            echo $json;
+            //echo $json;
             
             
            if($info[0]["code"] != '200'){ //si se presenta error
@@ -235,7 +242,7 @@
            }
            /**/
         }
-        /*
+        
         $sqlupd = "update reserva_enc set estado = 'PR' where pedido = '".$pedido."'";
         $sqlt = $dbcon->prepare($sqlupd); 
          $sqlt->execute();

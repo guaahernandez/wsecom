@@ -13,12 +13,12 @@ $sqll = $dbcon->prepare("UPDATE procesos_log SET estado='2', ffin=NOW(), respues
 
 $idioma = $dbcon->prepare("SET lc_time_names = 'es_ES';");
 $idioma->execute();
-
+/*
 $s = "insert into consumows_log(metodo, pagin, canti, fecha) values ('ordenes',0, 0, '$pedido')";
     //echo $s;
     $sql = $dbcon->prepare($s);
     $sql->execute();
-
+*/
 $sql = $dbcon->prepare($sqlbase);
 
    try{

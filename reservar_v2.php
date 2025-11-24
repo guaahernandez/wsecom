@@ -35,15 +35,17 @@
         //,"LINEAS":[{"CODIGO":"01-AE100-015R","CANTI04":1}]}]
 
         $ciapedir = $info[0]["ORIGEN"];
-        $TIREG04 = $info[0]["TIREG04"];
+        $TIREG04 = 'P';//$info[0]["TIREG04"];
         $AGENT04 = $info[0]["AGENT04"];
-        $ORDEN04 = $info[0]["FACNO04"];
+        $ORDEN04 = 'PEDIDO';//$info[0]["FACNO04"];
         $PEDID04 = $info[0]["PEDID04"];
         $SOLIC04 = $info[0]["SOLIC04"];
+        $CARA104 = (isset($info[0]["OBSERVACIONES"])) ? $info[0]["OBSERVACIONES"] : '';
 
-
-        $sqlinsert = "insert into erp.json_log ( documento, json, fc, test)values ";
-        $sqlinsert .= "('".$conse."',:json, NOW(), :test)";
+        $USERNAME = (isset($info[0]["USERNAME"])) ? $info[0]["USERNAME"] : $AGENT04;
+        
+        $sqlinsert = "insert into erp.json_log ( documento, metodo, json, fc, test)values ";
+        $sqlinsert .= "('".$conse."','".$pagin."',:json, NOW(), :test)";
         $sqlt = $dbcon->prepare($sqlinsert); 
         $sqlt->bindParam(':json', $json_proc);
         $sqlt->bindParam(':test', $dirpruebas);
@@ -53,7 +55,7 @@
 
         if($ciapedir != "51"){
             //Verificar si hay inventario       
-            $vdata = "?cia=" . $cia . "&codigos=".$codigos."&test=".$dirpruebas."&ciapedir=UNICA"; 
+            $vdata = "?cia=" . $ciapedir . "&codigos=".$codigos."&test=".$dirpruebas."&ciapedir=UNICA"; 
             
             //
             //echo "Verificando inventario disponible: <br>";
@@ -66,11 +68,16 @@
             $vinfo = json_decode($vjson, true);
             $respuesta = $vinfo[0]["code"];
             
+            $sqlinsert = "update erp.json_log set respuesta = :json where ind = ".$pidtra;
+            $sqlr = $dbcon->prepare($sqlinsert); 
+            $sqlr->bindParam(':json', $vjson);
+            $sqlr->execute();
         }else{
             $vinfo[0]["code"] = '200';
         }
 
         if($vinfo[0]["code"] != '200'){ //code <> 200 = no alcanza el inventario disponible
+            header('HTTP/1.1 500 Internal Server Error');
             echo $vjson;
             //SalvaError('reservar.php-verificartot', 'Inventario insuficiente', $vdata, $dbcon);
         }else{   
@@ -81,8 +88,8 @@
                 // _CIAdes = DATA["cia"]
                 // _PREFA = DATA["prefa"]
                 $data = "?pedido=".$conse."&codigos=".$codigos."&cia=".$cia."&test=".$dirpruebas."&ciapedir=".$ciapedir;
-                $data .= "&TIREG04=".$TIREG04."&AGENT04=".$AGENT04."&ORDEN04=".$ORDEN04."&PEDID04=".$PEDID04."&SOLIC04=".$SOLIC04;
-                $apiUrl = 'http://'.$ip_apache_harbour.'/ws/ws_pedidos_m.prg'.$data;
+                $data .= "&TIREG04=".$TIREG04."&AGENT04=".$AGENT04."&ORDEN04=".$ORDEN04."&PEDID04=".$PEDID04."&SOLIC04=".$SOLIC04."&USERNAME=".$USERNAME."&CARA104=".urlencode($CARA104);
+                $apiUrl = 'http://'.$ip_apache_harbour.'/ws/ws_pedidos_m2.prg'.$data;
             }else{
                 // M_TIREG04
                 // M_AGENT04
@@ -90,7 +97,7 @@
                 // M_PEDID04
                 // M_SOLIC04
                 $data = "?pedido=".$conse."&codigos=".$codigos."&cia=".$cia."&test=".$dirpruebas."&ciapedir=".$ciapedir;
-                $data .= "&TIREG04=".$TIREG04."&AGENT04=".$AGENT04."&ORDEN04=".$ORDEN04."&PEDID04=".$PEDID04."&SOLIC04=".$SOLIC04;
+                $data .= "&TIREG04=".$TIREG04."&AGENT04=".$AGENT04."&ORDEN04=".$ORDEN04."&PEDID04=".$PEDID04."&SOLIC04=".$SOLIC04."&USERNAME=".$USERNAME."&CARA104=".urlencode($CARA104);
                 $apiUrl = 'http://'.$ip_apache_harbour.'/ws/ws_reservar_v2.prg'.$data;
                 //echo $apiUrl;
             }
@@ -128,7 +135,7 @@
             
             
             if($info[0]["code"] == "200"){                
-
+               // header('HTTP/1.1 200 OK');
                $sql_lc = $dbcon->prepare("SET lc_time_names = 'es_ES';");
                $sql_lc->execute();               
                
@@ -147,7 +154,7 @@
                    //----------------------------
                    //SalvaError('reservar.php', $info[0]["DESCRIPTION"]."-".$info[0]["MESSAGE"], $info[0]["ruta"], $dbcon);
                }else{
-                   header('HTTP/1.1 500 Internal Server Error');
+                   header('HTTP/1.1 500 Internal Server Error-');
                    echo $json;
                    $respuesta = "500";
                    //SalvaError('reservar.php', $info[0]["DESCRIPTION"]."-".$info[0]["MESSAGE"], $info[0]["ruta"], $dbcon);

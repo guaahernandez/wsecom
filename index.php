@@ -4,19 +4,19 @@ include("tools.php");
 include("parametros.php");
 header('Content-type: application/json');
 set_time_limit(60);
-//echo $_POST['key'];
-$key = isset($_POST['key']) ? $_POST['key'] : ""; //'' es por defecto
-if($key=="") $key = isset($_GET['key']) ? $_GET['key'] : ""; //'' es por defecto
 
-$keys = array();
-array_push($keys, 'tester2024');
-array_push($keys, 'test2021');
-array_push($keys, '76fbd75f96a01e779354f84f233ac550');//EX2
-array_push($keys, 'cd3dc8b6cffb41e4163dcbd857ca87da');//SPIDER
-array_push($keys, '6d7ee0d995ce1a025ca92ea235db6853');//BOT2023
-array_push($keys, 'abeca24bb5ade915abe625d4b5ecd59f');//APPro
-array_push($keys, 'APPro2024*');//APPro
-array_push($keys, 'f48de3c3e4446ea6ee5ff8512e06e4d3');//bigshotapps.com
+$key = getRequestParam('key');
+
+$keys = [
+    'tester2024',
+    'test2021',
+    '76fbd75f96a01e779354f84f233ac550', // EX2
+    'cd3dc8b6cffb41e4163dcbd857ca87da', // SPIDER
+    '6d7ee0d995ce1a025ca92ea235db6853', // BOT2023
+    'abeca24bb5ade915abe625d4b5ecd59f', // APPro
+    'APPro2024*',                       // APPro
+    'f48de3c3e4446ea6ee5ff8512e06e4d3'  // bigshotapps.com
+];
 
 $autoanula = 0;
 
@@ -29,80 +29,54 @@ $ip_apache_harbour81 = '10.0.1.151:84';
 if(in_array($key, $keys)){    
     /* utilizar la variable que nos viene o establecerla nosotros */
     //sucursal=S-05&destino=E&estado=3&tiquete=E-199&factura=5646&monto=500&tipodoc=V&codtrans=49
-    $pagin = isset($_POST['metodo']) ? ($_POST['metodo']) : "";
-    if($pagin=="") $pagin = isset($_GET['metodo']) ? $_GET['metodo'] : ""; //'' es por defecto
-
-    $sucursal = isset($_POST['sucursal']) ? ($_POST['sucursal']) : '';
-    if($sucursal=="") $sucursal = isset($_GET['sucursal']) ? $_GET['sucursal'] : ""; //'' es por defecto
-
-    $destino = isset($_POST['destino']) ? ($_POST['destino']) : '';
-    if($destino=="") $destino = isset($_GET['destino'])? $_GET['destino'] : ""; //'' es por defecto
-
-    $estado = isset($_POST['estado']) ? ($_POST['estado']) : '';
-    if($estado=="") $estado = isset($_GET['estado'])? $_GET['estado'] : ""; //'' es por defecto
-    
-    $tiquete = isset($_POST['tiquete']) ? ($_POST['tiquete']) : '';
-    if($tiquete=="") $tiquete = isset($_GET['tiquete'])? $_GET['tiquete'] : ""; //'' es por defecto
-
-    $factura = isset($_POST['factura']) ? ($_POST['factura']) : '';
-    if($factura=="") $factura = isset($_GET['factura'])? $_GET['factura'] : ""; //'' es por defecto
-
-    $monto = 0;
-    $monto = isset($_POST['monto']) ? ($_POST['monto']) : 0;
-    if($monto==0) $monto = isset($_GET['monto'])? $_GET['monto'] : 0; //'' es por defecto
-
-    $tipodoc = isset($_POST['tipodoc']) ? ($_POST['tipodoc']) : '';
-    if($tipodoc=="") $tipodoc = isset($_GET['tipodoc'])? $_GET['tipodoc'] : ""; //'' es por defecto
-
-    $codtrans = 0;
-    $codtrans = isset($_POST['codtrans']) ? ($_POST['codtrans']) : 0;
-    if($codtrans==0) $codtrans = isset($_GET['codtrans'])? $_GET['codtrans'] : 0; //'' es por defecto
-
-    $compa = 1;
-    $compa = isset($_POST['compa']) ? ($_POST['compa']) : 1;
-    if($compa==0) $compa = isset($_GET['compa'])? $_GET['compa'] : 1; //'' es por defecto
-    //echo $codtrans;
-
-    $saltar = isset($_POST['saltar']) ? $_POST['saltar'] : 0;
-    $placa = isset($_POST['placa']) ? ($_POST['placa']) : '';
-    $clase = isset($_POST['clase']) ? ($_POST['clase']) : '';
-    $subca = isset($_POST['subca']) ? ($_POST['subca']) : '';
-    $categ = isset($_POST['categ']) ? ($_POST['categ']) : '';
-    $year = isset($_POST['year']) ? ($_POST['year']) : '';
-    $marca = isset($_POST['marca']) ? ($_POST['marca']) : '';
-    $codigos = isset($_POST['codigos']) ? ($_POST['codigos']) : '';
-    $codigo = isset($_POST['codigo']) ? ($_POST['codigo']) : '';
-    $codcliente = isset($_POST['codcliente']) ? ($_POST['codcliente']) : '';
-    $fecha = isset($_POST['fecha']) ? ($_POST['fecha']) : '';
-    $pedido = isset($_POST['pedido']) ? ($_POST['pedido']) : '';
-    $status = isset($_POST['status']) ? ($_POST['status']) : '';
-    $control = isset($_POST['control']) ? ($_POST['control']) : '';
-    $tam_pag = isset($_POST['tam_pag']) ? ($_POST['tam_pag']) : 50;
-    $pagina = isset($_POST['pagina']) ? ($_POST['pagina']) : 1;
-    $tampag = isset($_POST['tampag']) ? ($_POST['tampag']) : 50;
-    $dpi = isset($_POST['dpi']) ? ($_POST['dpi']) : '';
-    $datospago = isset($_POST['datospago']) ? ($_POST['datospago']) : '';
-    $boleta = isset($_POST['boleta']) ? ($_POST['boleta']) : '';
-    $monto = isset($_POST['monto']) ? ($_POST['monto']) : 0;
-    $cia = isset($_POST['cia']) ? ($_POST['cia']) : 1;
-    $ciaenvia = isset($_POST['ciaenvia']) ? ($_POST['ciaenvia']) : "";
-    $ciarecibe = isset($_POST['ciarecibe']) ? ($_POST['ciarecibe']) : "";
-    $noimp = (isset($_POST['noimpr'])) ? $_POST['noimpr'] : "0";
+    $pagin = getRequestParam('metodo', '');
+    $sucursal = getRequestParam('sucursal', '');
+    $destino = getRequestParam('destino', '');
+    $estado = getRequestParam('estado', '');
+    $tiquete = getRequestParam('tiquete', '');
+    $factura = getRequestParam('factura', '');
+    $monto = getRequestParam('monto', 0);
+    $tipodoc = getRequestParam('tipodoc', '');
+    $codtrans = getRequestParam('codtrans', 0);
+    $compa = getRequestParam('compa', 1);
+    $saltar = getRequestParam('saltar', 0);
+    $placa = getRequestParam('placa', '');
+    $clase = getRequestParam('clase', '');
+    $subca = getRequestParam('subca', '');
+    $categ = getRequestParam('categ', '');
+    $year = getRequestParam('year', '');
+    $marca = getRequestParam('marca', '');
+    $codigos = getRequestParam('codigos', '');
+    $codigo = getRequestParam('codigo', '');
+    $codcliente = getRequestParam('codcliente', '');
+    $fecha = getRequestParam('fecha', '');
+    $pedido = getRequestParam('pedido', '');
+    $status = getRequestParam('status', '');
+    $control = getRequestParam('control', '');
+    $tam_pag = getRequestParam('tam_pag', 50);
+    $pagina = getRequestParam('pagina', 1);
+    $tampag = getRequestParam('tampag', 50);
+    $dpi = getRequestParam('dpi', '');
+    $datospago = getRequestParam('datospago', '');
+    $boleta = getRequestParam('boleta', '');
+    $cia = getRequestParam('cia', 1);
+    $ciaenvia = getRequestParam('ciaenvia', '');
+    $ciarecibe = getRequestParam('ciarecibe', '');
+    $noimp = getRequestParam('noimpr', '0');
     $pid = 0;
-    $modelo = (isset($_POST['modelo'])) ? $_POST['modelo'] : "";
-    $marca = (isset($_POST['marca'])) ? $_POST['marca'] : "";
-    $familia = (isset($_POST['familia'])) ? $_POST['familia'] : "";
-    $descrip = (isset($_POST['descrip'])) ? $_POST['descrip'] : "";
-    $test = (isset($_POST['test'])) ? $_POST['test'] : "0";
-    $campos = (isset($_POST['campos'])) ? $_POST['campos'] : "";
-    $ruta = (isset($_POST['ruta'])) ? $_POST['ruta'] : "";
-    $tabla = (isset($_POST['tabla'])) ? $_POST['tabla'] : "";
-    $where = (isset($_POST['where'])) ? $_POST['where'] : "";
-    $order = (isset($_POST['order'])) ? $_POST['order'] : "";
-    $json = (isset($_POST['json'])) ? $_POST['json'] : "";
-    $alium = (isset($_POST['alium'])) ? $_POST['alium'] : "0";
-    $excep = (isset($_POST['excep'])) ? $_POST['excep'] : "";
-    $consulta = (isset($_POST['consulta'])) ? $_POST['consulta'] : "0";//0=todo, 1=stock y precio, 2=otros, default=0
+    $modelo = getRequestParam('modelo', '');
+    $familia = getRequestParam('familia', '');
+    $descrip = getRequestParam('descrip', '');
+    $test = getRequestParam('test', '0');
+    $campos = getRequestParam('campos', '');
+    $ruta = getRequestParam('ruta', '');
+    $tabla = getRequestParam('tabla', '');
+    $where = getRequestParam('where', '');
+    $order = getRequestParam('order', '');
+    $json = getRequestParam('json', '');
+    $alium = getRequestParam('alium', '0');
+    $excep = getRequestParam('excep', '');
+    $consulta = getRequestParam('consulta', '0');
     
     $dbcon = connect($db);
     Ejecutar($dbcon, "INSERT INTO procesos_log (proceso, fini, respuesta) values('".$pagin."', NOW(),'410')");   //inserta proceso actual
@@ -111,7 +85,7 @@ if(in_array($key, $keys)){
     $respuesta = "410";
     
     try{
-        if(strpos(' erp_prestamo anula_reserva_v2 reservar_v2 gcmedidas erp_imp_directa erp_pendiente_del erp_pendiente t_pedido ob_puntos filas_entrega_add t_verific_stock verificar codigos anula_reserva reservar verificardet orden_fact app_anulaboleta app_creaboleta ws_dp app_cxcbarra reclip t_erp_taller t_taller_erp ', $pagin) > 0){
+        if(strpos(' erp_guacaservice erp_desbloquear erp_prestamo anula_reserva_v2 reservar_v2 gcmedidas erp_imp_directa erp_pendiente_del erp_pendiente t_pedido ob_puntos filas_entrega_add t_verific_stock verificar codigos anula_reserva reservar verificardet orden_fact app_anulaboleta app_creaboleta ws_dp app_cxcbarra reclip t_erp_taller t_taller_erp ', $pagin) > 0){
             //include('conn.php');
             
 
@@ -159,6 +133,13 @@ if(in_array($key, $keys)){
     /**/
     $tipojson = "";
     switch ($pagin){
+        case "erp_guacaservice":
+            $tipojson = "guacaservice";
+            include('ERP/erp_pendiente.php');
+            break;
+        case "erp_desbloquear":
+            include('ERP/erp_desbloquear.php');
+            break;
         case "gcmedidas":
             include("ERP/gcmedidas.php");
             break;
@@ -169,13 +150,17 @@ if(in_array($key, $keys)){
             $tipojson = "prestamo";
             include('ERP/erp_pendiente.php');
             break;
+        case "erp_pendiente_v2": /**para probar el envio post */
+            $tipojson = "pendiente";
+            include('ERP/erp_pendiente_v2.php');
+            break;
         case "erp_pendiente":
             $tipojson = "pendiente";
             include('ERP/erp_pendiente.php');
             break;
         case "erp_imp_directa":
             $tipojson = "imp_directa";
-            include('ERP/erp_pendiente.php');
+            include('ERP/erp_pendiente_v2.php');
             break;
         case "erp_pendiente_del":
             include('ERP/erp_pendiente_del.php');
@@ -370,20 +355,23 @@ if(in_array($key, $keys)){
     }
     //finalizado el proceso en cola, lo quita para que continue el proximo
     if($pid > 0) {
-        //Ejecutar($dbcon, "UPDATE procesos SET estado='0', ffin=NOW(), respuesta='".$respuesta."' WHERE pid=".$pid."");
-        $sql = $dbcon->prepare("UPDATE procesos SET estado='0', ffin=NOW(), respuesta=:RESPUESTA WHERE pid=:PID");
-        $sql->bindValue(':RESPUESTA', $respuesta);
-        $sql->bindValue(':PID', $pid);
-        $sql->execute();        
+        if($pagin == 'app_cxcbarra' && $respuesta == '204'){
+            $sql = $dbcon->prepare("DELETE FROM procesos WHERE pid=:PID");
+            $sql->bindValue(':PID', $pid);
+            $sql->execute();
+        }else{
+            $sql = $dbcon->prepare("UPDATE procesos SET estado='0', ffin=NOW(), respuesta=:RESPUESTA WHERE pid=:PID");
+            $sql->bindValue(':RESPUESTA', $respuesta);
+            $sql->bindValue(':PID', $pid);
+            $sql->execute();       
+            
+            $sqll = $dbcon->prepare("UPDATE procesos_log SET estado='0', ffin=NOW(), respuesta=:RESPUESTA WHERE pid=:PID");
+            $sqll->bindValue(':RESPUESTA', $respuesta);
+            $sqll->bindValue(':PID', $pidlog);
+            $sqll->execute();
+        }        
     }
-
-    $sqll = $dbcon->prepare("UPDATE procesos_log SET estado='0', ffin=NOW(), respuesta=:RESPUESTA WHERE pid=:PID");
-        $sqll->bindValue(':RESPUESTA', $respuesta);
-        $sqll->bindValue(':PID', $pidlog);
-        $sqll->execute();
-
     unset($dbcon);
-
 }else{
     header('HTTP/1.1 405 Not Allowed');
     echo json_encode(array('Error de licenciamiento'=>'Key no valido - key: '.$key));

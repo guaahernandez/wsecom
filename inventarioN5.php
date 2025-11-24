@@ -1,134 +1,100 @@
 <?php
-//$dbcon = connect($db);
-$otros = "";
 
-Ejecutar($dbcon, "SET SESSION group_concat_max_len = 10000;");
+try {
+    // Validación de entrada
+    if (empty($fecha) || empty($pagina) || empty($tam_pag)) {
+        throw new Exception('Parámetros requeridos faltantes: fecha, página o tamaño de página', 400);
+    }
 
-/*INVENTARIO CON SUBCATEGORIAS */
-//include('conn.php');
-//if($key<>'tester2024'){
-    $s = "insert into inventariows_log(pagin, canti, fecha, consu) values ($pagina, $tam_pag, '$fecha','$consulta')";
+    $otros = "";
+
+    // Configuración inicial
+    Ejecutar($dbcon, "SET SESSION group_concat_max_len = 10000;");
+
+    // Formateo de la fecha
+    $fecha = str_replace(['%3A', '%20', '%22'], [':', ' ', ''], $fecha);
+    $fecha = date("Y-m-d H:i:s", strtotime($fecha));
+
+    // Inserción en el log
+    $s = "INSERT INTO inventariows_log (pagin, canti, fecha, consu) VALUES (:pagina, :tam_pag, :fecha, :consulta)";
     $sql = $dbcon->prepare($s);
+    $sql->bindParam(':pagina', $pagina);
+    $sql->bindParam(':tam_pag', $tam_pag);
+    $sql->bindParam(':fecha', $fecha);
+    $sql->bindParam(':consulta', $consulta);
     $sql->execute();
 
-    // $s = "update inventario set inv_copro = '05-KITLIMPIEZA' where inv_codigo = '27-MEGU-KIT'";
-    // $sql = $dbcon->prepare($s);
-    // $sql->execute();
-//}
+    // Construcción de la consulta base
+    $sqltot = "SELECT i.inv_codigo, i.inv_categ, i.inv_subca, i.inv_itnbr,
+        IFNULL(CONCAT('Versión: ', v.version), i.inv_descripcion) AS inv_descripcion,
+        id.descrip AS etiqueta, i.inv_barra,
+        ROUND(i.inv_preciodetalle * (i.inv_iva / 100 + 1), 0) AS inv_preciodetalle,
+        CEIL(i.inv_preciomayor * (i.inv_iva / 100 + 1)) AS inv_preciomayor,
+        i.inv_descuento, IF(i.inv_categ = '14', 20, i.stock) AS Stock,
+        i.inv_iva, i.inv_copro, m.desde,
+        CASE 
+            WHEN m.HASTA IS NULL THEN YEAR(NOW())
+            WHEN m.HASTA = 'UP' THEN YEAR(NOW())
+            ELSE m.HASTA
+        END AS hasta,
+        m.marca, m.model, i.version, a.fc AS fm, i.inv_obsoleto AS obsoleto,
+        n.XCAT, n.XSCA, IFNULL(ab.description, '') AS description,
+        IF(i.inv_categ = '02', ind_serie, '') AS serie,
+        IF(ab.marca = 0, ms.codigo, ab.marca) AS idmarca,
+        IFNULL(ab.briefDescription, '') AS as_name,
+        ie.etiquetas AS etiq_erp, IFNULL(G50G.IND, 6) AS garantia,
+        IFNULL(IF(dl.precio > 0, dl.precio, dl.PrecioEspecial), 0) AS PrecioEspecial,
+        IFNULL(le.etiqueta, IFNULL(dl.nombre, 2)) AS tipoPrecioEspecial
+    FROM inventario i
+    JOIN act_inv a ON a.inv_codigo = i.inv_codigo
+    JOIN imagenes_url u ON u.codigo = i.inv_codigo
+    LEFT JOIN v_mma m ON m.SUBCA = i.inv_subca
+    INNER JOIN copro c ON c.copro = i.inv_copro
+    INNER JOIN ncopros n ON n.COPRO = i.inv_copro
+    LEFT JOIN inventario_descrip id ON id.compa = i.compa AND id.codigo = i.inv_codigo
+    LEFT JOIN atributos_site ab ON ab.sku = i.inv_codigo
+    LEFT JOIN versiones v ON v.codigo = i.version
+    LEFT JOIN ind_series s ON s.serie = i.inv_subca
+    LEFT JOIN marcas ms ON ms.marca = i.marca
+    LEFT JOIN inventario_etiq ie ON ie.compa = i.compa AND ie.codigo = i.inv_codigo
+    LEFT JOIN act_total t ON t.inv_codigo = i.inv_codigo AND t.fc > '$fecha'
+    LEFT JOIN abc ON abc.compa = i.compa AND abc.codigo = i.inv_codigo
+    LEFT JOIN G50G ON G50G.GRPCOD = abc.grpcod
+    LEFT JOIN v_descxlista dl ON dl.codigo = i.inv_codigo
+    LEFT JOIN promos.prmlista_etiqueta le ON le.codigo = i.inv_codigo AND NOW() BETWEEN le.fini AND le.ffin
+    WHERE i.compa = 1 AND a.fc > '$fecha'
+    AND i.inv_categ IN ('05', '09', '14', '27')
+    AND i.eliminado = 0 AND i.ocultotlinea = 0 AND i.inv_preciodetalle > 1";
 
-/**07-Nov-2022%207%3A18%3A04%20AM */
-$fecha = str_replace('%3A', ':', $fecha);
-$fecha = str_replace('%20', ' ', $fecha);
-$fecha = str_replace('%22', '', $fecha);
-$fecha = date("Y-m-d H:i:s", strtotime($fecha));
-
-$sqlbase="SELECT `i`.`inv_codigo`
-FROM `inventario` `i`
-    JOIN `act_inv` `a` ON `a`.`inv_codigo` = `i`.`inv_codigo`
-    JOIN `imagenes_url` `u` ON `u`.`codigo` = `i`.`inv_codigo`
-    LEFT JOIN `ncopros` n ON n.`COPRO`=i.`inv_copro`";
-
-//$consulta -  0=todo, 1=stock y precio, 2=otros
-if($consulta=="0") {
-    $sqlbase .= " LEFT";
-}
-if($consulta=="1") {
-    $sqlbase .= " LEFT";
-    $otros = " and t.inv_codigo is null";
-}
-if($consulta=="2") {
-    $sqlbase .= " INNER";
-}
-$sqlbase .= " JOIN act_total t ON t.inv_codigo=i.inv_codigo AND t.fc > '".$fecha."'";
-//$sqlbase .= " WHERE i.compa=1 and a.`fc` > '".$fecha."' AND `inv_categ` IN ('01','02','03','04','05','08','09') ".$otros." and i.inv_preciodetalle > 0
-$sqlbase .= " WHERE i.compa=1 and a.`fc` > '".$fecha."' AND `inv_categ` IN ('05','09','14','27') ".$otros."  and i.eliminado=0 and i.ocultotlinea=0 and i.inv_preciodetalle > 0
-   GROUP BY `i`.`inv_codigo`
-   ORDER BY i.`inv_codigo`";
-
-//echo $sqlbase;
-
-$sqltot="SELECT `i`.`inv_codigo`, `i`.`inv_categ`, `i`.`inv_subca`, `i`.`inv_itnbr`
-, IFNULL(CONCAT(CAST('Versi&oacute;n: ' AS CHAR),`ucfirst2`(v.version)),`ucfirst2`(i.inv_descripcion))inv_descripcion
-, `id`.`descrip` as 'etiqueta', `i`.`inv_barra`, round(`i`.`inv_preciodetalle`*(i.`inv_iva`/100+1),0)inv_preciodetalle
-, CEIL(`i`.`inv_preciomayor`*(i.`inv_iva`/100+1))inv_preciomayor, `i`.`inv_descuento`, 
-IF(i.inv_categ='14', 20, `i`.`stock`) as 'Stock', `i`.`inv_iva`, i.inv_copro,`m`.`desde` 
-,CASE 
-    WHEN m.HASTA IS NULL THEN YEAR(NOW()) 
-    WHEN m.HASTA = 'UP' THEN YEAR(NOW()) 
-    ELSE m.HASTA END AS hasta
-, `m`.`marca`, `m`.`model`, i.version
-, `a`.`fc` as 'fm', `i`.`inv_obsoleto` as 'obsoleto'
-, n.`XCAT`, n.`XSCA`, IFNULL(ab.description,'')description, if(inv_categ='02', ind_serie,'')serie, if(ab.marca=0,ms.codigo,ab.marca) idmarca
-, IFNULL(ab.briefDescription,'')as_name
-, ie.etiquetas etiq_erp,ifnull(G50G.`IND`,6) garantia, IFNULL(if(dl.precio>0,dl.precio,dl.PrecioEspecial),0)PrecioEspecial
-, ifnull(le.`etiqueta`, IFNULL(dl.nombre,2)) tipoPrecioEspecial
-FROM `inventario` `i`
-    JOIN `act_inv` `a` ON `a`.`inv_codigo` = `i`.`inv_codigo`
-    JOIN `imagenes_url` `u` ON `u`.`codigo` = `i`.`inv_codigo`
-    LEFT JOIN `v_mma` `m` ON `m`.`SUBCA` = `i`.`inv_subca`
-    INNER JOIN `copro` `c` ON `c`.`copro` = `i`.`inv_copro`
-    INNER JOIN `ncopros` n ON n.`COPRO`=i.`inv_copro`
-    LEFT JOIN inventario_descrip id on id.compa=i.compa and id.codigo=i.inv_codigo
-    LEFT JOIN atributos_site ab ON ab.sku=i.inv_codigo
-    LEFT JOIN `versiones` v ON v.codigo=i.version
-    LEFT JOIN `ind_series` s ON s.serie=i.inv_subca
-    LEFT JOIN `marcas` ms ON ms.marca=i.marca
-    LEFT JOIN `inventario_etiq` ie ON ie.compa=i.compa AND ie.codigo=i.inv_codigo";
-    if($consulta=="0") {
-        $sqltot .= " LEFT";
+    if ($codigo != '') {
+        $sqltot .= " AND i.inv_codigo = '$codigo'";
     }
-    if($consulta=="1") {
-        $sqltot .= " LEFT";
-        $otros = " and t.inv_codigo is null";
-    }
-    if($consulta=="2") {
-        $sqltot .= " INNER";
-    }
-$sqltot .= " JOIN act_total t ON t.inv_codigo=i.inv_codigo AND t.fc > '".$fecha."'
-LEFT JOIN `abc` ON abc.`compa`=i.`compa` AND abc.`codigo`=i.`inv_codigo` 
-LEFT JOIN G50G ON G50G.`GRPCOD`=abc.`grpcod`
-LEFT JOIN `v_descxlista` dl ON dl.codigo=i.inv_codigo /*and dl.ind<100000*/
-left join promos.`prmlista_etiqueta` le on le.`codigo`=i.`inv_codigo` and now() between le.`fini` and le.`ffin`
-WHERE i.compa=1 and a.`fc` > '".$fecha."' AND `inv_categ` IN ('05','09','14','27') and i.eliminado=0 and i.ocultotlinea=0 and i.inv_preciodetalle > 1";
-if($codigo != '') $sqltot .= " and i.inv_codigo = '$codigo'";
-$sqltot .= " GROUP BY `i`.`inv_codigo` ORDER BY i.`inv_codigo`";
 
-//echo $sqltot; 
-/*
-$fh = fopen("sqltot.txt", 'w') or die("Se produjo un error al crear el archivo");
-fwrite($fh, $sqltot) or die("No se pudo escribir en el archivo");  
-fclose($fh);  
-*/
+    $sqltot .= " GROUP BY i.inv_codigo ORDER BY i.inv_codigo";
 
-/* sacamos las facturas de la bd */
-$ini = (($pagina-1)*$tam_pag);
-$fin = $tam_pag;
-//$paginas = ObtDato($dbcon, "SELECT CEIL(COUNT(*)/".$tam_pag.") FROM (".$sqlbase.") as S;");
-$productos = ObtDato($dbcon, "SELECT COUNT(*) FROM (".$sqltot.") as S;");
-$paginas = ceil($productos/$tam_pag);
+    // Paginación
+    $ini = ($pagina - 1) * $tam_pag;
+    $fin = $tam_pag;
 
-$s = "SELECT *
-, IF(description!='',description, `fun_atributos_ul`(`inv_categ`,`inv_subca`,`inv_itnbr`)) AS `atributos`
-, fun_imagenes2(`inv_codigo`) AS imagenes 
-, fun_equival4(`inv_codigo`)equival
-, if(etiqueta='',inv_descripcion, etiqueta) etiqueta2
-, fun_act_total3(inv_codigo,'".$fecha."') relaciones
-FROM (".$sqltot.") as S order by inv_codigo limit ".$ini.", ".$fin.";";
+    $productos = ObtDato($dbcon, "SELECT COUNT(*) FROM ($sqltot) AS S;");
+    $paginas = ceil($productos / $tam_pag);
 
-$sql = $dbcon->prepare($s);
+    $s = "SELECT *,
+        IF(description != '', description, fun_atributos_ul(inv_categ, inv_subca, inv_itnbr)) AS atributos,
+        fun_imagenes2(inv_codigo) AS imagenes,
+        fun_equival4(inv_codigo) AS equival,
+        IF(etiqueta = '', inv_descripcion, etiqueta) AS etiqueta2,
+        fun_act_total3(inv_codigo, :fecha) AS relaciones
+    FROM ($sqltot) AS S
+    ORDER BY inv_codigo
+    LIMIT $ini, $fin";
 
-//echo $s;
+    $sql = $dbcon->prepare($s);
+    $sql->bindParam(':fecha', $fecha);
 
-   //try{
-        $sql->execute();
-    // } catch(Exception $e) {
-    //     header('HTTP/1.1 500 Internal Server Error');
-    //     echo json_encode(array('500'=>'Internal Server Error', 'Caught exception: ',  $e->getMessage(), "\n"=>'500'));
-    //     unset($sql); unset($dbcon);
-    //     exit();
-    // }
-	
-	if ($sql->rowCount() > 0){
+    $sql->execute();
+
+    if ($sql->rowCount() > 0){
         $coma = "";
 		header('HTTP/1.1 200 OK');
         echo '[{"skus": '.$productos.', "can_pag": '.$paginas.', "pagina": '.$pagina.', "productos": [';
@@ -209,13 +175,14 @@ $sql = $dbcon->prepare($s);
             // }
         }
         echo ']}]';
-		unset($sql); 
-        goto continuar;
-	}
+    } else {
+        throw new Exception('No se encontraron resultados', 404);
+    }
 
-    header('HTTP/1.1 404 No Found');
-    echo json_encode(array('No Content'=>'204'));
-    //echo '[{"skus": 0, "can_pag": 0, "pagina": 0, "productos": []}]';
-    continuar:
+} catch (Exception $e) {
+    $code = $e->getCode() ?: 500;
+    header("HTTP/1.1 $code " . ($code == 500 ? "Internal Server Error" : "Bad Request"));
+    echo json_encode(['code' => $code, 'message' => $e->getMessage()]);
+}
 ?>
 

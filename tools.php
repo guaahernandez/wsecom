@@ -209,6 +209,11 @@ function send_sms($telefono, $mensaje, $campaña, $autoriz){
     return $response;
 };
 
+// Función para obtener valores de $_POST o $_GET con un valor predeterminado
+function getRequestParam($param, $default = '') {
+    return isset($_POST[$param]) ? $_POST[$param] : (isset($_GET[$param]) ? $_GET[$param] : $default);
+}
+
 function corregirErroresJSON($jsonString) {
     // Reemplazar caracteres de control inválidos
     $jsonString = preg_replace('/[\x00-\x1F\x7F]/', '', $jsonString);

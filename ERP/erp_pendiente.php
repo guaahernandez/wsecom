@@ -16,9 +16,11 @@
 
        //echo $json_proc;
        /**Agrega Log_2*/
-    
-       $sqlinsert = "insert into erp.json_log ( documento, json, fc, test)values ";
-       $sqlinsert .= "('".$prefa."',:json, NOW(), :test)";
+    	$dirpruebas = isset($_POST['test']) ? $_POST['test'] : "1";
+        if($dirpruebas=="1") $dirpruebas = isset($_GET['test']) ? $_GET['test'] : "1";
+
+       $sqlinsert = "insert into erp.json_log ( documento, metodo, json, fc, test)values ";
+       $sqlinsert .= "('".$prefa."','".$pagin."',:json, NOW(), :test)";
        $sqlt = $dbcon->prepare($sqlinsert); 
        $sqlt->bindParam(':json', $json_proc);
        $sqlt->bindParam(':test', $dirpruebas);
@@ -35,9 +37,7 @@
             //SalvaError('orden_fact.php', "El pedido es requerido", "El pedido es requerido.", $dbcon);
             goto end;
         }    
-
-        $dirpruebas = isset($_POST['test']) ? $_POST['test'] : "1";
-        if($dirpruebas=="1") $dirpruebas = isset($_GET['test']) ? $_GET['test'] : "1";
+        
 
        $info = json_decode($json_proc, true);
          if($info === null || !is_array($info) || count($info) == 0){ //si no se recibe un json valido
@@ -149,17 +149,6 @@
        }
        /**/
        
-       /**Agrega Log */
-       
-    //    $sqlinsert = "insert into ordenes_log (skey, pedido, json, fc)values ";
-    //    $sqlinsert .= "('".$_POST["key"]."', '".$_POST["pedido"]."',:json, NOW())";
-    //    $sqlt = $dbcon->prepare($sqlinsert); 
-    //    $sqlt->bindParam(':json', $json_proc);
-    //    $sqlt->execute();
-       /**/
-       
-       
-       
        //enviaCorreo('','alvaro.hernandez@laguaca.cr','','','Pedifo '.$pedido, '', '<h2>Orden de facturación</h2><p>#'.$pedido.'</p><p>'.$sqlinsert.'</p>');
        $json_proc = base64_encode($json_proc);
        //envia PREFA para insertar en pendientes
@@ -184,9 +173,7 @@
         }   
        
         header('HTTP/1.1 200 OK');
-        //echo "[".json_encode(array('code' => '200', 'pedido' =>  $pedido))."]";
         echo $json;
-        //echo json_encode(array('code' => '200', 'prefa' =>  $prefa));
         unset($sql); 
        $respuesta = "200";
        
