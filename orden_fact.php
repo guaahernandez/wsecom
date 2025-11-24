@@ -166,6 +166,7 @@
        $sqlt->execute();
        /** */
        
+       
          //inserta detalle de la orden
        $coma = "";
        $sqlinsert = "INSERT INTO `ordenes_det`(`pedido`, `codigo`, `descripcion`, `cantidad`, `precio`, `porcdescu`, `iva`)values";
