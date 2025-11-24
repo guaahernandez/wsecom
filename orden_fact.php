@@ -139,13 +139,11 @@
        $sucursal = ObtDato($dbcon, "SELECT cia_des FROM `reserva_enc` WHERE pedido='".$pedido."' LIMIT 1;");
        
        $direccion = acentos(str_ireplace("'","",$info[0]["DIRECCION"]));
-       $direccion = iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $direccion);
 
        $observaciones = 'PED:'.$pedido.' ';
        $observaciones .= acentos(str_ireplace("'","",$info[0]["OBSERVACIONES"]));
 
-       $tipoid = '';
-       
+       $tipoid = '';    
        
 
        if($info[0]["TIPOID"]!='') $tipoid = '0'.$info[0]["TIPOID"];
